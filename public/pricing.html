@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finanzas IA · Planes y precios</title>
+  <script>(function(){var k='finanzas-theme';var t=localStorage.getItem(k);if(!t){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;})();</script>
+  <script src="/auth.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e1a; --surface: #111726; --surface-elev: #1a2236;
+      --border: rgba(255,255,255,0.06); --text: #e8ecf3; --muted: #8b94a8;
+      --accent: #00d8a8; --positive: #2ecc71; --negative: #f15c6d;
+      --warning: #f5a623; --info: #5ab9ff; --purple: #9b6dff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif; font-size: 14px;
+      -webkit-font-smoothing: antialiased; line-height: 1.55;
+    }
+    body {
+      background-image:
+        radial-gradient(800px 400px at 20% -10%, rgba(0, 216, 168, 0.12), transparent 60%),
+        radial-gradient(600px 400px at 100% 0%, rgba(155,109,255,0.10), transparent 60%);
+      min-height: 100vh;
+      padding: 28px 16px 60px;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+
+    header.top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 32px; flex-wrap: wrap; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand .logo {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #06121b;
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand .sub { font-size: 12px; color: var(--muted); }
+    .nav { display: flex; gap: 4px; flex-wrap: wrap; }
+    .nav a {
+      color: var(--muted); text-decoration: none;
+      padding: 8px 14px; border-radius: 8px;
+      font-size: 13px; font-weight: 500;
+    }
+    .nav a:hover, .nav a.active { color: var(--text); background: var(--surface); }
+
+    .hero { text-align: center; padding: 12px 0 36px; }
+    .hero h2 {
+      font-size: 40px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p { color: var(--muted); font-size: 15px; max-width: 600px; margin: 0 auto; }
+
+    .billing-toggle {
+      display: inline-flex; gap: 4px; background: var(--surface);
+      padding: 4px; border-radius: 10px; margin: 22px 0 6px;
+    }
+    .billing-toggle button {
+      padding: 8px 18px; background: transparent; color: var(--muted);
+      border: none; border-radius: 7px; cursor: pointer;
+      font-family: inherit; font-size: 13px; font-weight: 500;
+    }
+    .billing-toggle button.active { background: var(--surface-elev); color: var(--text); }
+    .saving-tag { color: var(--accent); font-size: 11px; margin-left: 4px; font-weight: 600; }
+
+    .plans {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 28px;
+    }
+    .plan {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex; flex-direction: column;
+      transition: transform .15s, border-color .15s;
+      position: relative;
+    }
+    .plan:hover { transform: translateY(-3px); border-color: rgba(0, 216, 168, 0.25); }
+    .plan.popular { border-color: var(--accent); box-shadow: 0 4px 20px rgba(0, 216, 168, 0.10); }
+    .plan.current { border-color: var(--purple); }
+    .plan .badge {
+      position: absolute; top: -10px; right: 14px;
+      background: var(--accent); color: #06121b;
+      font-size: 10px; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .plan.current .badge { background: var(--purple); color: white; }
+    .plan h3 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .plan .descr { color: var(--muted); font-size: 12.5px; min-height: 56px; }
+    .plan .price {
+      margin: 18px 0 4px;
+      display: flex; align-items: baseline; gap: 4px;
+    }
+    .plan .price .amount {
+      font-size: 32px; font-weight: 800; letter-spacing: -0.03em;
+      background: linear-gradient(135deg, var(--text), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .plan .price .period { color: var(--muted); font-size: 12px; }
+    .plan .price-note { color: var(--muted); font-size: 11px; min-height: 14px; }
+    .plan .cta {
+      margin: 16px 0 18px;
+      padding: 11px 14px;
+      background: var(--accent); color: #06121b;
+      border: none; border-radius: 8px;
+      font-family: inherit; font-weight: 700; font-size: 13px;
+      cursor: pointer; transition: all .15s;
+    }
+    .plan .cta:hover { transform: scale(1.02); }
+    .plan .cta.secondary {
+      background: transparent; color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .plan .cta.current {
+      background: var(--purple); color: white; cursor: default;
+    }
+    .plan ul { list-style: none; flex: 1; }
+    .plan li {
+      padding: 7px 0; font-size: 12.5px;
+      border-bottom: 1px dashed var(--border);
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    .plan li:last-child { border: none; }
+    .plan li .ic { color: var(--positive); font-weight: 700; flex-shrink: 0; }
+    .plan li.no .ic { color: var(--negative); }
+    .plan li.no { color: var(--muted); }
+
+    .footer-note {
+      text-align: center; color: var(--muted); font-size: 12px;
+      margin-top: 40px; max-width: 600px; margin-left: auto; margin-right: auto;
+    }
+
+    .theme-toggle {
+      width: 36px; height: 36px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); cursor: pointer; font-size: 16px;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: all .18s ease; font-family: inherit;
+    }
+    .theme-toggle:hover { background: var(--surface-elev); transform: rotate(15deg) scale(1.05); }
+  </style>
+  <link rel="stylesheet" href="/design.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo">F</div>
+      <div>
+        <h1>Finanzas IA</h1>
+        <div class="sub">Planes y precios</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="/">Chat</a>
+      <a href="/dashboard.html">Dashboard</a>
+      <a href="/advisor.html">Asesor</a>
+      <a href="/admin.html" style="color:#9b6dff;">Admin</a>
+      <a href="/roadmap.html">Roadmap</a>
+      <a href="/pricing.html" class="active">Pricing</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h2>Tu vida financiera, ordenada</h2>
+    <p>Empieza gratis. Crece cuando lo necesites. Sin sorpresas.</p>
+    <div class="billing-toggle">
+      <button id="tab-monthly" class="active">Mensual</button>
+      <button id="tab-yearly">Anual <span class="saving-tag">2 meses gratis</span></button>
+    </div>
+    <div id="current-plan-note" style="color:var(--muted);font-size:12px;margin-top:8px;"></div>
+  </div>
+
+  <div class="plans" id="plans-grid">
+    <!-- llenado por JS -->
+  </div>
+
+  <div class="footer-note" style="margin-top:32px;">
+    Hoy los upgrades NO cobran (sin Stripe conectado todavía). El sistema cambia tu plan al instante para que pruebes las features de cada tier.
+    <br><br>
+    ¿Necesitas Enterprise o algo a medida? <a href="mailto:sales@finanzas-ia.com" style="color:var(--accent);">sales@finanzas-ia.com</a>
+  </div>
+
+</div>
+
+<script>
+(async () => {
+  await window.finanzasAuth.ensureAuth();
+  const $ = (id) => document.getElementById(id);
+  const fmtPrice = (n) => '$' + n.toFixed(2);
+
+  let plans = [];
+  let myPlan = null;
+  let billing = 'monthly';
+
+  async function load() {
+    const [pl, me] = await Promise.all([
+      fetch('/plans').then(r => r.json()),
+      fetch('/plans/me/current').then(r => r.json()),
+    ]);
+    plans = pl;
+    myPlan = me;
+    if (myPlan?.plan?.name) {
+      $('current-plan-note').textContent = `Plan actual: ${myPlan.plan.name}`;
+    }
+    render();
+  }
+
+  function render() {
+    const grid = $('plans-grid');
+    const featureRows = [
+      ['Mensajes IA / mes', (f) => f.messagesPerMonth === -1 ? 'Ilimitados' : `${f.messagesPerMonth}`],
+      ['Multimodal', (f) => f.multimodalSupport === 'full' ? 'Completo' : f.multimodalSupport === 'basic' ? 'Básico' : '—'],
+      ['Insights IA', (f) => f.aiInsightsEnabled],
+      ['Búsqueda semántica', (f) => f.embeddingsEnabled],
+      ['Reportes', (f) => f.reportsFormats.length > 0 ? f.reportsFormats.join(', ').toUpperCase() : '—'],
+      ['Asesor IA / mes', (f) => f.advisorReportsPerMonth === -1 ? 'Ilimitados' : `${f.advisorReportsPerMonth}`],
+      ['Grupos', (f) => f.groupsAllowed === -1 ? 'Ilimitados' : f.groupsAllowed === 0 ? '—' : `${f.groupsAllowed} (hasta ${f.membersPerGroup} miembros)`],
+      ['Cuentas', (f) => f.maxAccountsPerUser === -1 ? 'Ilimitadas' : `${f.maxAccountsPerUser}`],
+      ['Notificaciones', (f) => f.notificationChannels.length > 1 ? 'WhatsApp + Email + In-app' : 'In-app'],
+      ['Bank integrations', (f) => f.bankIntegrations],
+      ['API access', (f) => f.apiAccess],
+      ['Soporte prioritario', (f) => f.prioritySupport],
+      ['White-label', (f) => f.whiteLabel],
+    ];
+
+    grid.innerHTML = plans.map((p) => {
+      const isCurrent = myPlan?.planSlug === p.slug;
+      const isPopular = p.badge === 'Popular';
+      const isFree = p.tier === 0;
+      const price = billing === 'yearly' && p.yearlyPrice != null ? p.yearlyPrice : p.monthlyPrice;
+      const period = billing === 'yearly' ? '/año' : '/mes';
+      const note = billing === 'yearly' && p.yearlyPrice != null && p.monthlyPrice > 0
+        ? `Ahorras ${fmtPrice(p.monthlyPrice * 12 - p.yearlyPrice)}/año`
+        : '';
+
+      const liItems = featureRows.map(([label, fn]) => {
+        const v = fn(p.features);
+        if (v === true) return `<li><span class="ic">✓</span><span>${label}</span></li>`;
+        if (v === false) return `<li class="no"><span class="ic">✕</span><span>${label}</span></li>`;
+        return `<li><span class="ic">✓</span><span>${label}: <b>${v}</b></span></li>`;
+      }).join('');
+
+      let badge = '';
+      if (isCurrent) badge = '<div class="badge">Tu plan</div>';
+      else if (p.badge) badge = `<div class="badge">${p.badge}</div>`;
+
+      let cta;
+      if (isCurrent) cta = `<button class="cta current">Plan actual</button>`;
+      else if (isFree && (myPlan?.plan?.tier ?? 0) > 0) cta = `<button class="cta secondary" data-slug="${p.slug}">Cambiar a Free</button>`;
+      else cta = `<button class="cta" data-slug="${p.slug}">${isFree ? 'Empezar gratis' : 'Suscribirme'}</button>`;
+
+      return `
+        <div class="plan ${isPopular ? 'popular' : ''} ${isCurrent ? 'current' : ''}">
+          ${badge}
+          <h3>${p.name}</h3>
+          <div class="descr">${p.description}</div>
+          <div class="price">
+            <span class="amount">${fmtPrice(price)}</span>
+            <span class="period">${p.monthlyPrice === 0 ? '' : period}</span>
+          </div>
+          <div class="price-note">${note}</div>
+          ${cta}
+          <ul>${liItems}</ul>
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.cta[data-slug]').forEach(b => {
+      b.onclick = async () => {
+        const slug = b.dataset.slug;
+        if (!confirm(`¿Cambiar a plan ${slug}?\n\n(Stub: no se cobrará — solo cambio inmediato)`)) return;
+        const r = await fetch('/plans/me/upgrade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug }),
+        });
+        const data = await r.json();
+        if (r.ok) {
+          alert(data.message);
+          await load();
+        } else {
+          alert(`Error: ${data.message}`);
+        }
+      };
+    });
+  }
+
+  $('tab-monthly').onclick = () => { billing = 'monthly'; $('tab-monthly').classList.add('active'); $('tab-yearly').classList.remove('active'); render(); };
+  $('tab-yearly').onclick  = () => { billing = 'yearly';  $('tab-yearly').classList.add('active');  $('tab-monthly').classList.remove('active'); render(); };
+
+  load();
+})();
+</script>
+<script src="/theme.js" defer></script>
+</body>
+</html>

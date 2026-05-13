@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finanzas IA · Iniciar sesión</title>
+  <script>(function(){var k='finanzas-theme';var t=localStorage.getItem(k);if(!t){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e1a; --surface: #111726; --surface-elev: #1a2236;
+      --border: rgba(255,255,255,0.08); --text: #e8ecf3; --muted: #8b94a8;
+      --accent: #00d8a8; --negative: #f15c6d; --positive: #2ecc71;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    body {
+      background-image: radial-gradient(800px 400px at 50% -10%, rgba(0,216,168,0.15), transparent 60%);
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 32px; width: 100%; max-width: 380px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .brand .logo {
+      width: 36px; height: 36px; background: linear-gradient(135deg,var(--accent),#5ab9ff);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #06121b;
+    }
+    .brand .title { font-size: 18px; font-weight: 700; }
+    .brand .sub   { color: var(--muted); font-size: 12px; }
+    h1 { font-size: 18px; margin-bottom: 6px; }
+    .h-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .field input {
+      width: 100%; background: var(--surface-elev); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 8px; font-family: inherit; font-size: 14px;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+    button.primary {
+      width: 100%; background: var(--accent); color: #06121b;
+      border: none; padding: 12px; border-radius: 8px; font-family: inherit;
+      font-weight: 600; cursor: pointer; font-size: 14px; margin-top: 4px;
+    }
+    .tabs { display: flex; gap: 4px; background: var(--surface-elev); padding: 4px; border-radius: 8px; margin-bottom: 20px; }
+    .tabs button {
+      flex: 1; background: transparent; color: var(--muted); border: none;
+      padding: 8px; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 500;
+    }
+    .tabs button.active { background: var(--surface); color: var(--text); }
+    .err { color: var(--negative); font-size: 12px; margin-top: 8px; min-height: 16px; }
+    .ok  { color: var(--positive); font-size: 12px; margin-top: 8px; min-height: 16px; }
+    .links { margin-top: 16px; text-align: center; }
+    .links a { color: var(--accent); text-decoration: none; font-size: 12px; }
+  </style>
+  <link rel="stylesheet" href="/design.css">
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <div class="logo">F</div>
+      <div>
+        <div class="title">Finanzas IA</div>
+        <div class="sub">Asistente financiero inteligente</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button id="tab-login" class="active">Iniciar sesión</button>
+      <button id="tab-register">Crear cuenta</button>
+    </div>
+
+    <form id="form-login">
+      <h1>Bienvenido</h1>
+      <div class="h-sub">Entra con tu correo y contraseña</div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="login-email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Contraseña</label>
+        <input type="password" id="login-password" required autocomplete="current-password" minlength="8">
+      </div>
+      <button class="primary" type="submit">Entrar</button>
+      <div class="err" id="login-msg"></div>
+    </form>
+
+    <form id="form-register" style="display:none;">
+      <h1>Crear cuenta</h1>
+      <div class="h-sub">Empieza a registrar tus finanzas</div>
+      <div class="field">
+        <label>Nombre</label>
+        <input type="text" id="reg-name" required minlength="2">
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="reg-email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Contraseña (mín 8 caracteres)</label>
+        <input type="password" id="reg-password" required autocomplete="new-password" minlength="8">
+      </div>
+      <button class="primary" type="submit">Registrarme</button>
+      <div class="err" id="reg-msg"></div>
+    </form>
+
+    <div class="links">
+      <a href="/">Volver al chat</a>
+    </div>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const tabLogin = $('tab-login'), tabReg = $('tab-register');
+const formLogin = $('form-login'), formReg = $('form-register');
+
+tabLogin.onclick = () => { tabLogin.classList.add('active'); tabReg.classList.remove('active'); formLogin.style.display=''; formReg.style.display='none'; };
+tabReg.onclick   = () => { tabReg.classList.add('active'); tabLogin.classList.remove('active'); formReg.style.display=''; formLogin.style.display='none'; };
+
+function save(data) { localStorage.setItem('finanzas-ia-auth', JSON.stringify(data)); }
+
+formLogin.onsubmit = async (e) => {
+  e.preventDefault();
+  $('login-msg').textContent = '';
+  const email = $('login-email').value.trim();
+  const password = $('login-password').value;
+  try {
+    const r = await fetch('/auth/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ email, password }),
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      $('login-msg').textContent = err.message || 'Error al iniciar sesión';
+      return;
+    }
+    save(await r.json());
+    location.href = '/';
+  } catch (err) { $('login-msg').textContent = err.message; }
+};
+
+formReg.onsubmit = async (e) => {
+  e.preventDefault();
+  $('reg-msg').textContent = '';
+  const name = $('reg-name').value.trim();
+  const email = $('reg-email').value.trim();
+  const password = $('reg-password').value;
+  try {
+    const r = await fetch('/auth/register', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ name, email, password }),
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      $('reg-msg').textContent = err.message || 'Error al crear la cuenta';
+      return;
+    }
+    save(await r.json());
+    location.href = '/';
+  } catch (err) { $('reg-msg').textContent = err.message; }
+};
+</script>
+<script src="/theme.js" defer></script>
+</body>
+</html>

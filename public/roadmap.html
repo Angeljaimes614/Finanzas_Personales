@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finanzas IA · Roadmap</title>
+  <script>(function(){var k='finanzas-theme';var t=localStorage.getItem(k);if(!t){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e1a; --surface: #111726; --surface-elev: #1a2236;
+      --border: rgba(255,255,255,0.06); --text: #e8ecf3; --muted: #8b94a8;
+      --accent: #00d8a8; --positive: #2ecc71; --negative: #f15c6d;
+      --warning: #f5a623; --info: #5ab9ff; --purple: #9b6dff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif; font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      background-image:
+        radial-gradient(800px 400px at 20% -10%, rgba(0, 216, 168, 0.10), transparent 60%),
+        radial-gradient(600px 400px at 100% 0%, rgba(155,109,255,0.08), transparent 60%);
+      min-height: 100vh;
+      padding: 28px 20px 60px;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+
+    header.top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 32px; flex-wrap: wrap; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand .logo {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #06121b;
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand .sub { font-size: 12px; color: var(--muted); }
+    .nav { display: flex; gap: 4px; flex-wrap: wrap; }
+    .nav a {
+      color: var(--muted); text-decoration: none;
+      padding: 8px 14px; border-radius: 8px;
+      font-size: 13px; font-weight: 500;
+      transition: all .15s;
+    }
+    .nav a:hover, .nav a.active { color: var(--text); background: var(--surface); }
+
+    .hero {
+      text-align: center; padding: 24px 0 36px;
+    }
+    .hero h2 {
+      font-size: 38px; font-weight: 800; letter-spacing: -0.03em;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p { color: var(--muted); font-size: 15px; max-width: 700px; margin: 0 auto; }
+    .hero .meta { color: var(--muted); font-size: 12px; margin-top: 14px; }
+
+    section.block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+    section.block h3 {
+      font-size: 18px; font-weight: 700; letter-spacing: -0.01em;
+      margin-bottom: 6px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    section.block .lead { color: var(--muted); margin-bottom: 22px; font-size: 13px; }
+    section.block h4 {
+      font-size: 13px; font-weight: 600; margin: 18px 0 8px;
+      color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+
+    /* Estado actual: lista checklist */
+    .done-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 10px;
+    }
+    .done-item {
+      background: var(--surface-elev);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--positive);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: transform .15s, border-color .15s;
+    }
+    .done-item:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.12); }
+    .done-item .check { color: var(--positive); flex-shrink: 0; font-weight: 700; }
+    .done-item .label { font-size: 13px; }
+    .done-item .num { color: var(--muted); font-size: 11px; }
+
+    /* Stats summary */
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 14px; margin-top: 18px;
+    }
+    .stat {
+      text-align: center; padding: 16px 12px;
+      background: var(--surface-elev); border-radius: 10px;
+    }
+    .stat .val { font-size: 24px; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
+    .stat .lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+
+    /* Timeline */
+    .timeline { position: relative; padding-left: 0; }
+    .phase {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 16px;
+      background: var(--surface);
+      transition: border-color .15s;
+    }
+    .phase:hover { border-color: rgba(0, 216, 168, 0.3); }
+    .phase-head {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 8px;
+    }
+    .phase-num {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #06121b; font-size: 16px;
+    }
+    .phase-title { font-size: 18px; font-weight: 700; }
+    .phase-when { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .phase-goal { color: var(--muted); font-size: 13px; margin: 8px 0 16px; }
+
+    .feature {
+      padding: 12px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .feature:last-child { border: none; }
+    .feature .ftitle {
+      font-weight: 600; font-size: 14px; margin-bottom: 4px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .feature .fdesc { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+    .feature ul { padding-left: 18px; margin-top: 6px; }
+    .feature li { color: var(--muted); font-size: 12.5px; margin-bottom: 2px; }
+
+    /* Expansion map */
+    .countries {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      margin-top: 10px;
+    }
+    .country {
+      background: var(--surface-elev);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .summary-table {
+      width: 100%; border-collapse: collapse; margin-top: 14px;
+      font-size: 13px;
+    }
+    .summary-table th, .summary-table td {
+      padding: 10px 12px; text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .summary-table th {
+      color: var(--muted); font-weight: 500; font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+
+    .footer-note {
+      text-align: center; color: var(--muted); font-size: 12px;
+      margin-top: 40px; padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Theme toggle button */
+    .theme-toggle {
+      width: 36px; height: 36px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); cursor: pointer; font-size: 16px;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: all .18s ease; font-family: inherit;
+    }
+    .theme-toggle:hover { background: var(--surface-elev); transform: rotate(15deg) scale(1.05); }
+  </style>
+  <link rel="stylesheet" href="/design.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo">F</div>
+      <div>
+        <h1>Finanzas IA</h1>
+        <div class="sub">Roadmap del producto · v0.1.0</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a href="/">Chat</a>
+      <a href="/dashboard.html">Dashboard</a>
+      <a href="/advisor.html">Asesor</a>
+      <a href="/admin.html" style="color:#9b6dff;">Admin</a>
+      <a href="/roadmap.html" class="active">Roadmap</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h2>El camino de Finanzas IA</h2>
+    <p>Asistente financiero personal con IA conversacional vía WhatsApp y app móvil. Stack moderno, escalable, listo para producción.</p>
+    <div class="meta">Última actualización: 2026-05-12 · 16 funciones entregadas · ~6,500 líneas de TS</div>
+  </div>
+
+  <!-- ESTADO ACTUAL -->
+  <section class="block">
+    <h3>✅ Estado actual</h3>
+    <p class="lead">Lo que YA funciona hoy — 16 funciones del backend completas, probadas y operativas.</p>
+
+    <div class="done-grid">
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Mensajes inteligentes</div><div class="num">Función 1 · 8 tipos de evento + JSON estructurado</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Multimodal (texto/audio/imagen)</div><div class="num">Función 2 · OCR de facturas con Gemini Flash</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Dashboard premium</div><div class="num">Función 3 · KPIs, tendencias, heatmap, insights IA</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Advisor IA</div><div class="num">Función 4 · Weekly/monthly/patterns/forecast</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Memoria contextual</div><div class="num">Función 5 · TrackedItems con cuotas y metas</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Gamificación</div><div class="num">Función 6 · XP, 12 badges, niveles, streaks</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Multi-usuario y grupos</div><div class="num">Función 7 · Roles OWNER/ADMIN/MEMBER/VIEWER</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Seguridad enterprise</div><div class="num">Función 8 · JWT, refresh, bcrypt, helmet, audit</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Panel administrativo</div><div class="num">Función 9 · DAU/WAU/MAU, audit, health</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Escalabilidad</div><div class="num">Función 10 · Event bus, cache, BullMQ, Terminus</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Schema completo</div><div class="num">Función 11 · 22 modelos en PostgreSQL</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">APIs REST + Swagger</div><div class="num">Función 12 · ~70 endpoints documentados</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">UX/UI light + dark</div><div class="num">Función 13 · Design system + animaciones</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Sistema IA interno</div><div class="num">Función 14 · Prompts versionados + embeddings</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Notificaciones</div><div class="num">Función 15 · In-app real, cron, anomaly detection</div></div></div>
+      <div class="done-item"><div class="check">✓</div><div><div class="label">Reportes</div><div class="num">Función 16 · PDF + Excel + CSV</div></div></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="val">16</div><div class="lbl">Funciones</div></div>
+      <div class="stat"><div class="val">22</div><div class="lbl">Modelos DB</div></div>
+      <div class="stat"><div class="val">~70</div><div class="lbl">Endpoints</div></div>
+      <div class="stat"><div class="val">~6.5K</div><div class="lbl">Líneas TS</div></div>
+      <div class="stat"><div class="val">7</div><div class="lbl">Prompts IA</div></div>
+    </div>
+  </section>
+
+  <!-- FASE 1 -->
+  <section class="block">
+    <h3>🎯 Roadmap por fases</h3>
+    <p class="lead">Lo que sigue, organizado por horizonte de tiempo.</p>
+
+    <div class="timeline">
+
+      <!-- Fase 1 -->
+      <div class="phase">
+        <div class="phase-head">
+          <div class="phase-num">1</div>
+          <div>
+            <div class="phase-title">Cerrar MVP para producción</div>
+            <div class="phase-when">⏱ 3-4 semanas</div>
+          </div>
+        </div>
+        <p class="phase-goal">Que un usuario real pueda usar Finanzas IA desde su teléfono.</p>
+
+        <div class="feature">
+          <div class="ftitle">📱 App Android nativa</div>
+          <div class="fdesc">Kotlin + Jetpack Compose conectado al backend que ya existe. La pieza más grande pendiente.</div>
+          <ul>
+            <li>Splash + login/register</li>
+            <li>Chat (réplica de <code>/</code>)</li>
+            <li>Dashboard con Vico/MPAndroidChart</li>
+            <li>Captura nativa de foto, audio, push notifications (FCM)</li>
+          </ul>
+        </div>
+
+        <div class="feature">
+          <div class="ftitle">🔌 Integraciones reales (reemplazo de stubs)</div>
+          <ul>
+            <li><b>WhatsApp Business</b> — onboarding Meta + webhook real (el receiver ya existe en F12)</li>
+            <li><b>Email</b> — Resend SDK en EmailChannel</li>
+            <li><b>Push</b> — Firebase Cloud Messaging + endpoint <code>POST /users/me/push-token</code></li>
+          </ul>
+        </div>
+
+        <div class="feature">
+          <div class="ftitle">🚀 Infraestructura</div>
+          <ul>
+            <li>Deploy a Railway/Render/VPS con HTTPS</li>
+            <li>CI/CD con GitHub Actions (lint → test → build → deploy)</li>
+            <li>Sentry + Grafana + backups automáticos</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Fase 2 -->
+      <div class="phase">
+        <div class="phase-head">
+          <div class="phase-num">2</div>
+          <div>
+            <div class="phase-title">Diferenciación</div>
+            <div class="phase-when">⏱ 2-3 meses post-MVP</div>
+          </div>
+        </div>
+        <p class="phase-goal">Dejar de ser "una app de finanzas más" — features que ninguna competencia tiene.</p>
+
+        <div class="feature">
+          <div class="ftitle">🏦 Banking integrations</div>
+          <div class="fdesc">El user conecta su banco; las transacciones llegan automáticas y la IA las categoriza. Reduce friction enorme.</div>
+          <ul>
+            <li><b>Belvo</b> (LatAm)</li>
+            <li><b>Plaid</b> (US/CA)</li>
+            <li><b>Truelayer</b> (UK/EU)</li>
+          </ul>
+        </div>
+
+        <div class="feature">
+          <div class="ftitle">🧠 IA proactiva</div>
+          <ul>
+            <li>Smart suggestions: detecta patrones y propone acciones</li>
+            <li>Auto-split inteligente de gastos compartidos en grupos</li>
+            <li>Q&amp;A conversacional: "¿cuánto gasté en cafés este año?" → dato + gráfico</li>
+            <li>Voice-first: si el user prefiere audio, la app aprende y responde más con audio</li>
+          </ul>
+        </div>
+
+        <div class="feature">
+          <div class="ftitle">✨ UX premium</div>
+          <ul>
+            <li>Onboarding guiado que adapta el sistema al user</li>
+            <li>Templates de presupuestos por arquetipo (estudiante, freelance, familia)</li>
+            <li>Comparativas vs benchmarks anónimos ("gastás 20% menos que usuarios similares")</li>
+          </ul>
+        </div>
+
+        <div class="feature">
+          <div class="ftitle">👨‍👩‍👧 Colaboración familiar avanzada</div>
+          <ul>
+            <li>Calendario financiero visual (suscripciones, deadlines)</li>
+            <li>Chores monetarios para niños (asignar tareas con monto)</li>
+            <li>Vista de pareja consolidada con privacidad opcional</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Fase 3 -->
+      <div class="phase">
+        <div class="phase-head">
+          <div class="phase-num">3</div>
+          <div>
+            <div class="phase-title">Crecimiento y expansión</div>
+            <div class="phase-when">⏱ 6-12 meses post-Fase 2</div>
+          </div>
+        </div>
+        <p class="phase-goal">Ser referencia regional/global.</p>
+
+        <div class="feature">
+          <div class="ftitle">🍎 iOS nativo</div>
+          <div class="fdesc">Swift + SwiftUI, misma arquitectura, mismas APIs.</div>
+        </div>
+
+        <div class="feature">
+          <div class="ftitle">🌐 Web pública</div>
+          <div class="fdesc">Landing comercial en finanzas-ia.com con signup directo. Dashboard responsive (ya casi listo).</div>
+        </div>
+
+        <div class="feature">
+          <div class="ftitle">🌍 Internacionalización</div>
+          <ul>
+            <li>Multi-idioma: ES → PT → EN → FR</li>
+            <li>Multi-moneda con conversión real (Exchangerate.host / OpenExchangeRates)</li>
+            <li>Modismos por país (mexicano, argentino, colombiano)</li>
+          </ul>
+        </div>
+
+        <div class="feature">
+          <div class="ftitle">📈 Features avanzadas</div>
+          <ul>
+            <li>Tracking de inversiones (acciones, cripto, fondos)</li>
+            <li>Tributario: estimación de impuestos sobre ingresos/gastos deducibles</li>
+            <li>Análisis predictivo profundo (detectar sobregiro proyectado)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ESCALABILIDAD -->
+  <section class="block">
+    <h3>⚡ Escalabilidad técnica</h3>
+    <p class="lead">Hitos a planificar a medida que crecemos. Lo que YA está listo y lo que viene.</p>
+
+    <h4>Performance & storage</h4>
+    <div class="feature">
+      <ul>
+        <li><b>pgvector</b> cuando un user pase ~1000 memorias o haya que buscar entre TODOS los mensajes</li>
+        <li><b>S3/MinIO</b> para uploads (hoy filesystem local en <code>backend/storage/</code>)</li>
+        <li><b>Read replicas</b> de PostgreSQL para queries de analytics pesadas</li>
+        <li><b>Particionado</b> de Transaction y AuditLog por mes (cuando lleguen a millones de filas)</li>
+      </ul>
+    </div>
+
+    <h4>Distribución</h4>
+    <div class="feature">
+      <ul>
+        <li><b>Multi-tenancy</b> con <code>tenantId</code> (una instancia → muchas orgs/familias)</li>
+        <li><b>Sharding por user</b> si llegamos a millones de cuentas (lejano)</li>
+        <li><b>Geo-distribución</b>: workers regionales (US-east, EU-west, LatAm)</li>
+      </ul>
+    </div>
+
+    <h4>Observability</h4>
+    <div class="feature">
+      <ul>
+        <li>OpenTelemetry con tracing distribuido (Tempo/Honeycomb)</li>
+        <li>Métricas estructuradas: RED method (Rate, Errors, Duration)</li>
+        <li>SLA: 99.5% uptime, p95 latency &lt;500ms, error rate &lt;1%</li>
+      </ul>
+    </div>
+
+    <h4>Resiliencia</h4>
+    <div class="feature">
+      <ul>
+        <li>Rate limit por user (no solo por IP)</li>
+        <li>Circuit breakers para llamadas Gemini</li>
+        <li>Dead-letter queues con replays manuales</li>
+        <li>Graceful degradation ✅ <i>(ya implementada — insights/advisor no rompen request principal)</i></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- EXPANSIÓN GEOGRÁFICA -->
+  <section class="block">
+    <h3>🌎 Expansión geográfica</h3>
+    <p class="lead">Plan de mercado por horizonte.</p>
+
+    <h4>Year 1 — LatAm core</h4>
+    <div class="countries">
+      <span class="country">🇲🇽 México (prioritario)</span>
+      <span class="country">🇨🇴 Colombia</span>
+      <span class="country">🇦🇷 Argentina</span>
+      <span class="country">🇨🇱 Chile</span>
+      <span class="country">🇵🇪 Perú</span>
+    </div>
+
+    <h4>Year 2 — Iberoamérica + Brasil</h4>
+    <div class="countries">
+      <span class="country">🇪🇸 España</span>
+      <span class="country">🇧🇷 Brasil (portugués)</span>
+    </div>
+
+    <h4>Year 3+ — Global</h4>
+    <div class="countries">
+      <span class="country">🇺🇸 US Latino</span>
+      <span class="country">🇪🇺 EU (UK, FR, IT)</span>
+      <span class="country">💼 B2B: PyMEs y contadores</span>
+    </div>
+
+    <p style="margin-top:18px;color:var(--muted);font-size:13px;">
+      <b>Adaptaciones por país:</b> bancos locales (Belvo cubre LatAm), reglas fiscales por jurisdicción, métodos de pago (PSE-CO, OXXO/SPEI-MX, Pix-BR), compliance fintech local.
+    </p>
+  </section>
+
+  <!-- MONETIZACIÓN -->
+  <section class="block">
+    <h3>💰 Monetización</h3>
+    <p class="lead">Modelo freemium con tiers. Detalle en Función 18.</p>
+    <div style="background:var(--surface-elev);padding:18px;border-radius:10px;color:var(--muted);font-size:13px;">
+      Los planes específicos (Free / Premium / Family / Business / Enterprise) se diseñan
+      en la próxima función. La monetización es un eje transversal: cada feature de Fase 2 y 3
+      se evaluará bajo "¿esto justifica un tier de pago?"
+    </div>
+  </section>
+
+  <!-- RESUMEN -->
+  <section class="block">
+    <h3>📌 Resumen ejecutivo</h3>
+    <table class="summary-table">
+      <thead><tr><th>Horizonte</th><th>Foco</th><th>Resultado</th></tr></thead>
+      <tbody>
+        <tr><td><b>Ahora</b></td><td>16 funciones backend listas</td><td>Sistema usable vía web</td></tr>
+        <tr><td><b>3-4 sem</b></td><td>App Android + WhatsApp + Deploy</td><td>MVP en manos de primeros usuarios</td></tr>
+        <tr><td><b>3-6 mes</b></td><td>Banking + IA proactiva + iOS</td><td>Producto diferenciado, escalable</td></tr>
+        <tr><td><b>6-12 mes</b></td><td>Web pública + Multi-idioma + Inversiones</td><td>Plataforma fintech regional</td></tr>
+        <tr><td><b>Year 2+</b></td><td>Multi-país + B2B</td><td>SaaS fintech con IA regional</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="footer-note">
+    Este roadmap es una guía, no un compromiso. Las prioridades se ajustan según feedback de usuarios, oportunidades de mercado y limitaciones técnicas reales.
+  </div>
+
+</div>
+<script src="/theme.js" defer></script>
+</body>
+</html>

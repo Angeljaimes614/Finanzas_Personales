@@ -1,0 +1,616 @@
+// Schema para Función 1 + 2 — Sistema de Mensajes Inteligente (texto, audio, imagen).
+// Modelos como Goal, Budget, Reminder, Category, etc. llegarán con funciones posteriores.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TransactionKind {
+  EXPENSE
+  INCOME
+  INVESTMENT
+  BILL_PAYMENT
+}
+
+enum DebtDirection {
+  THEY_OWE_ME
+  I_OWE
+}
+
+enum DebtStatus {
+  OPEN
+  SETTLED
+}
+
+enum MessageSource {
+  TEXT
+  AUDIO
+  IMAGE
+  MIXED
+}
+
+enum TrackedItemKind {
+  INSTALLMENT_PURCHASE  // compra a cuotas (electrodoméstico, vehículo, etc.)
+  LOAN                  // préstamo a pagar
+  SAVINGS_GOAL          // meta de ahorro (sumando aportes)
+  SUBSCRIPTION          // pago recurrente sin fin definido
+}
+
+enum TrackedItemStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum GroupKind {
+  FAMILY
+  COUPLE
+  ROOMMATES
+  FRIENDS
+  OTHER
+}
+
+enum GroupRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum AccountKind {
+  CHECKING
+  SAVINGS
+  CREDIT_CARD
+  CASH
+  INVESTMENT
+  OTHER
+}
+
+enum CategoryKind {
+  EXPENSE
+  INCOME
+  BOTH
+}
+
+enum SubscriptionFrequency {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
+enum ReminderKind {
+  BILL
+  GOAL
+  GENERAL
+  RECURRENT
+}
+
+enum ReminderStatus {
+  PENDING
+  DONE
+  MISSED
+  SNOOZED
+}
+
+enum GoalStatus {
+  ACTIVE
+  ACHIEVED
+  ABANDONED
+}
+
+enum NotificationChannel {
+  EMAIL
+  WHATSAPP
+  PUSH
+  IN_APP
+}
+
+enum NotificationType {
+  REMINDER
+  ALERT
+  SUMMARY
+  INSIGHT
+  ACHIEVEMENT
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  READ
+  DISMISSED
+}
+
+enum ChatMessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum AiInsightType {
+  WEEKLY
+  MONTHLY
+  PATTERNS
+  FORECAST
+  DASHBOARD
+}
+
+model User {
+  id              String         @id @default(uuid()) @db.Uuid
+  name            String?
+  phone           String?        @unique
+  email           String?        @unique
+  passwordHash    String?
+  emailVerified   Boolean        @default(false)
+  roles           String[]       @default(["USER"])
+  xp              Int            @default(0)
+  level           Int            @default(1)
+  planSlug        String         @default("free")
+  planSince       DateTime?
+  planExpiresAt   DateTime?
+  lastLoginAt     DateTime?
+  pushToken       String?
+  pushPlatform    String?        // "android" | "ios"
+  pushTokenAt     DateTime?
+  createdAt       DateTime       @default(now())
+  transactions    Transaction[]
+  debts           Debt[]
+  memories        UserMemory[]
+  trackedItems    TrackedItem[]
+  badges          UserBadge[]
+  streaks         UserStreak[]
+  groupMemberships GroupMember[]
+  refreshTokens   RefreshToken[]
+  auditLogs       AuditLog[]
+  accounts        Account[]
+  subscriptions   Subscription[]
+  reminders       Reminder[]
+  goals           Goal[]
+  uploads         Upload[]
+  notifications   Notification[]
+  chats           Chat[]
+  customCategories Category[]
+  aiInsights      AiInsight[]
+  analyticsSnapshots AnalyticsSnapshot[]
+}
+
+model RefreshToken {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String   @unique // sha256(refreshToken) — nunca guardamos el token en claro
+  expiresAt  DateTime
+  revoked    Boolean  @default(false)
+  revokedAt  DateTime?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @db.Uuid
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  resource   String?
+  status     String   @default("ok")
+  ip         String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// ========================= Función 11: Schema completo =========================
+
+model Account {
+  id            String       @id @default(uuid()) @db.Uuid
+  userId        String       @db.Uuid
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String       // "BBVA Cuenta", "Visa Platinum", "Efectivo"
+  kind          AccountKind  @default(CHECKING)
+  currency      String       @default("USD")
+  initialBalance Decimal     @default(0) @db.Decimal(14, 2)
+  archived      Boolean      @default(false)
+  color         String?      // ej. "#5ab9ff" para UI
+  icon          String?      // emoji para UI
+  notes         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  transactions  Transaction[]
+  subscriptions Subscription[]
+
+  @@index([userId])
+}
+
+model Category {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String?      @db.Uuid // null = categoría de sistema, compartida
+  user        User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String       // "comida", "transporte", "ropa"...
+  kind        CategoryKind @default(EXPENSE)
+  icon        String?      // emoji
+  color       String?      // hex
+  isSystem    Boolean      @default(false)
+  parentId    String?      @db.Uuid // permite jerarquía simple (ej. "comida" > "restaurantes")
+  parent      Category?    @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Category[]   @relation("CategoryHierarchy")
+  createdAt   DateTime     @default(now())
+  transactions Transaction[]
+  subscriptions Subscription[]
+
+  @@unique([userId, name])
+  @@index([isSystem])
+}
+
+model Subscription {
+  id            String                @id @default(uuid()) @db.Uuid
+  userId        String                @db.Uuid
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId     String?               @db.Uuid
+  account       Account?              @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  categoryId    String?               @db.Uuid
+  category      Category?             @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  name          String                // "Netflix", "Spotify"
+  amount        Decimal               @db.Decimal(14, 2)
+  currency      String                @default("USD")
+  frequency     SubscriptionFrequency @default(MONTHLY)
+  status        SubscriptionStatus    @default(ACTIVE)
+  startedAt     DateTime              @default(now())
+  nextChargeAt  DateTime?
+  cancelledAt   DateTime?
+  notes         String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  reminders     Reminder[]
+
+  @@index([userId, status])
+  @@index([nextChargeAt])
+}
+
+model Reminder {
+  id              String         @id @default(uuid()) @db.Uuid
+  userId          String         @db.Uuid
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId  String?        @db.Uuid
+  subscription    Subscription?  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  goalId          String?        @db.Uuid
+  goal            Goal?          @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  kind            ReminderKind   @default(GENERAL)
+  title           String
+  description     String?
+  dueAt           DateTime
+  notifyAt        DateTime
+  status          ReminderStatus @default(PENDING)
+  recurrence      String?        // RFC 5545 RRULE simplificado, o null para únicos
+  completedAt     DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([userId, status, notifyAt])
+  @@index([notifyAt])
+}
+
+model Goal {
+  id            String     @id @default(uuid()) @db.Uuid
+  userId        String     @db.Uuid
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String     // "Moto Honda 2026", "Fondo emergencia"
+  description   String?
+  targetAmount  Decimal    @db.Decimal(14, 2)
+  currentAmount Decimal    @default(0) @db.Decimal(14, 2)
+  currency      String     @default("USD")
+  targetDate    DateTime?
+  status        GoalStatus @default(ACTIVE)
+  icon          String?
+  color         String?
+  notes         String?
+  achievedAt    DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  reminders     Reminder[]
+
+  @@index([userId, status])
+}
+
+model Upload {
+  id                String       @id @default(uuid()) @db.Uuid
+  userId            String       @db.Uuid
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactionId     String?      @db.Uuid
+  transaction       Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  filename          String
+  mimeType          String
+  sizeBytes         Int
+  storagePath       String       // local path o URL S3
+  hash              String?      // sha256, para dedup
+  source            MessageSource @default(IMAGE)
+  metadata          Json?
+  createdAt         DateTime     @default(now())
+
+  @@index([userId, createdAt])
+  @@index([transactionId])
+}
+
+model Notification {
+  id          String              @id @default(uuid()) @db.Uuid
+  userId      String              @db.Uuid
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel     NotificationChannel
+  type        NotificationType
+  title       String
+  body        String
+  payload     Json?
+  status      NotificationStatus  @default(PENDING)
+  scheduledAt DateTime?
+  sentAt      DateTime?
+  readAt      DateTime?
+  errorMessage String?
+  createdAt   DateTime            @default(now())
+
+  @@index([userId, status])
+  @@index([scheduledAt])
+}
+
+model Chat {
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @db.Uuid
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String?
+  lastMessageAt DateTime       @default(now())
+  createdAt     DateTime       @default(now())
+  messages      ChatMessage[]
+
+  @@index([userId, lastMessageAt])
+}
+
+model ChatMessage {
+  id              String          @id @default(uuid()) @db.Uuid
+  chatId          String          @db.Uuid
+  chat            Chat            @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  role            ChatMessageRole
+  content         String
+  source          MessageSource   @default(TEXT)
+  mediaInfo       Json?           // [{mimeType, filename, sizeBytes}]
+  transactionId   String?         @db.Uuid
+  transaction     Transaction?    @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  aiEventType     String?         // expense|income|debt_owed_to_me|...
+  metadata        Json?           // amount, category, merchant inferidos, etc.
+  createdAt       DateTime        @default(now())
+
+  @@index([chatId, createdAt])
+}
+
+model AiInsight {
+  id          String        @id @default(uuid()) @db.Uuid
+  userId      String        @db.Uuid
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        AiInsightType
+  payload     Json          // el reporte completo o lista de insights
+  stats       Json?         // datos crudos sobre los que se generó
+  model       String?       // ej. "gemini-2.5-flash"
+  createdAt   DateTime      @default(now())
+
+  @@index([userId, type, createdAt])
+}
+
+model AnalyticsSnapshot {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date // un snapshot por día por user
+  payload   Json     // totales precomputados del día
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+  @@index([date])
+}
+
+/// Catálogo de planes de monetización (Free / Premium / Family / Business / Enterprise).
+/// Se siembra desde código (PlansService.seedCatalog).
+model Plan {
+  slug          String   @id
+  name          String
+  description   String
+  monthlyPrice  Decimal  @db.Decimal(10, 2)
+  yearlyPrice   Decimal? @db.Decimal(10, 2)
+  currency      String   @default("USD")
+  tier          Int      // 0=free, 1=premium, 2=family, 3=business, 4=enterprise
+  features      Json     // feature flags + límites
+  isPublic      Boolean  @default(true)
+  badge         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([tier])
+}
+
+/// Embeddings vectoriales (Gemini text-embedding-004 = 768 dims).
+/// Sin pgvector — Float[] + cosine similarity en JS para uso casero.
+/// source: "memory" | "chat_message" | "transaction" | "manual"
+model Embedding {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  source    String
+  sourceId  String?
+  text      String
+  vector    Float[]
+  model     String   @default("text-embedding-004")
+  createdAt DateTime @default(now())
+
+  @@index([userId, source])
+  @@index([sourceId])
+}
+
+model Group {
+  id        String        @id @default(uuid()) @db.Uuid
+  name      String
+  kind      GroupKind     @default(FAMILY)
+  currency  String        @default("USD")
+  createdBy String        @db.Uuid
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  members   GroupMember[]
+  transactions Transaction[]
+  debts        Debt[]
+  trackedItems TrackedItem[]
+
+  @@index([createdBy])
+}
+
+model GroupMember {
+  id        String    @id @default(uuid()) @db.Uuid
+  groupId   String    @db.Uuid
+  group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      GroupRole @default(MEMBER)
+  joinedAt  DateTime  @default(now())
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model UserBadge {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code       String
+  unlockedAt DateTime @default(now())
+
+  @@unique([userId, code])
+  @@index([userId])
+}
+
+model UserStreak {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String    // "registration" | "savings"
+  current   Int       @default(0)
+  longest   Int       @default(0)
+  lastDate  DateTime?
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, kind])
+  @@index([userId])
+}
+
+model UserMemory {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String   // kebab-case, ej. "ahorro-moto", "le-gusta-cafe"
+  value     String   // hecho perdurable en una frase corta
+  updatedAt DateTime @default(now()) @updatedAt
+  createdAt DateTime @default(now())
+
+  @@unique([userId, key])
+  @@index([userId])
+}
+
+model TrackedItem {
+  id                String            @id @default(uuid()) @db.Uuid
+  userId            String            @db.Uuid
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupId           String?           @db.Uuid
+  group             Group?            @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  name              String            // "MacBook Pro", "Moto Honda", "Préstamo banco"
+  kind              TrackedItemKind   @default(INSTALLMENT_PURCHASE)
+  totalAmount       Decimal?          @db.Decimal(14, 2) // null si es subscription o meta sin tope
+  paidAmount        Decimal           @default(0) @db.Decimal(14, 2)
+  installmentAmount Decimal?          @db.Decimal(14, 2)
+  totalInstallments Int?              // null si subscription
+  paidInstallments  Int               @default(0)
+  currency          String            @default("USD")
+  status            TrackedItemStatus @default(ACTIVE)
+  notes             String?
+  startedAt         DateTime          @default(now())
+  completedAt       DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  events            TrackedItemEvent[]
+
+  @@index([userId, status])
+}
+
+model TrackedItemEvent {
+  id            String      @id @default(uuid()) @db.Uuid
+  itemId        String      @db.Uuid
+  item          TrackedItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  amount        Decimal     @db.Decimal(14, 2)
+  installmentNo Int?        // qué cuota fue (1, 2, 3...) si aplica
+  occurredAt    DateTime    @default(now())
+  rawMessage    String?
+  createdAt     DateTime    @default(now())
+
+  @@index([itemId, occurredAt])
+}
+
+model Transaction {
+  id          String          @id @default(uuid()) @db.Uuid
+  userId      String          @db.Uuid
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupId     String?         @db.Uuid
+  group       Group?          @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  accountId   String?         @db.Uuid
+  account     Account?        @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  categoryId  String?         @db.Uuid
+  categoryRef Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  kind        TransactionKind
+  amount      Decimal         @db.Decimal(14, 2)
+  currency    String          @default("USD")
+  category    String?         // legacy: string libre, mantenido por compat. Las nuevas usan categoryId.
+  merchant    String?
+  description String?
+  occurredAt  DateTime        @default(now())
+  source      MessageSource   @default(TEXT)
+  rawMessage  String
+  createdAt   DateTime        @default(now())
+  uploads     Upload[]
+  chatMessages ChatMessage[]
+
+  @@index([userId, occurredAt])
+  @@index([groupId, occurredAt])
+  @@index([accountId])
+}
+
+model Debt {
+  id           String        @id @default(uuid()) @db.Uuid
+  userId       String        @db.Uuid
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupId      String?       @db.Uuid
+  group        Group?        @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  counterparty String
+  direction    DebtDirection
+  amount       Decimal       @db.Decimal(14, 2)
+  currency     String        @default("USD")
+  description  String?
+  status       DebtStatus    @default(OPEN)
+  occurredAt   DateTime      @default(now())
+  source       MessageSource @default(TEXT)
+  rawMessage   String
+  createdAt    DateTime      @default(now())
+
+  @@index([userId, status])
+  @@index([groupId])
+}

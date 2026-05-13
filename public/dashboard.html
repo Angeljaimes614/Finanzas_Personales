@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finanzas IA · Dashboard</title>
+  <script>(function(){var k='finanzas-theme';var t=localStorage.getItem(k);if(!t){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;})();</script>
+  <script src="/auth.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111726;
+      --surface-elev: #1a2236;
+      --border: rgba(255,255,255,0.06);
+      --text: #e8ecf3;
+      --muted: #8b94a8;
+      --accent: #00d8a8;
+      --accent-dim: #00a884;
+      --positive: #2ecc71;
+      --negative: #f15c6d;
+      --warning: #f5a623;
+      --info: #5ab9ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      background-image:
+        radial-gradient(800px 400px at 20% -10%, rgba(0, 216, 168, 0.12), transparent 60%),
+        radial-gradient(600px 400px at 100% 0%, rgba(90, 185, 255, 0.08), transparent 60%);
+      min-height: 100vh;
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 28px; }
+
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .brand .logo {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), #00d8a8 50%, #5ab9ff);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #06121b;
+    }
+    .brand h1 {
+      font-size: 18px; font-weight: 700; letter-spacing: -0.02em;
+    }
+    .brand .sub { color: var(--muted); font-size: 12px; }
+
+    .nav { display: flex; gap: 4px; }
+    .nav a {
+      color: var(--muted); text-decoration: none;
+      padding: 8px 14px; border-radius: 8px;
+      font-size: 13px; font-weight: 500;
+      transition: all 0.15s;
+    }
+    .nav a:hover { color: var(--text); background: var(--surface); }
+    .nav a.active { color: var(--text); background: var(--surface); }
+
+    .grid-kpi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .kpi:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.12); }
+    .kpi .label { color: var(--muted); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .value { font-size: 28px; font-weight: 700; margin-top: 8px; letter-spacing: -0.02em; }
+    .kpi .delta { font-size: 12px; margin-top: 6px; color: var(--muted); }
+    .kpi.balance .value { background: linear-gradient(90deg, var(--accent), #5ab9ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .kpi.income .value { color: var(--positive); }
+    .kpi.expense .value { color: var(--negative); }
+    .kpi.savings .value { color: var(--accent); }
+
+    .row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) { .row { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .card h2 {
+      font-size: 14px; font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+    .card .h-sub { color: var(--muted); font-size: 12px; margin-bottom: 16px; }
+
+    .chart-wrap { position: relative; height: 280px; }
+    .doughnut-wrap { position: relative; height: 220px; }
+
+    .cat-list { margin-top: 12px; }
+    .cat-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 0; border-bottom: 1px dashed var(--border);
+    }
+    .cat-row:last-child { border: none; }
+    .cat-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .cat-name { flex: 1; font-size: 13px; }
+    .cat-amount { font-weight: 600; font-size: 13px; }
+    .cat-pct { color: var(--muted); font-size: 11px; margin-left: 8px; min-width: 40px; text-align: right; }
+
+    .heatmap {
+      display: grid;
+      grid-template-rows: repeat(7, 14px);
+      grid-auto-flow: column;
+      grid-auto-columns: 14px;
+      gap: 3px;
+      margin-top: 16px;
+      overflow-x: auto;
+    }
+    .heat-cell {
+      width: 14px; height: 14px; border-radius: 3px;
+      background: rgba(255,255,255,0.04);
+    }
+    .heat-1 { background: rgba(0, 216, 168, 0.25); }
+    .heat-2 { background: rgba(0, 216, 168, 0.45); }
+    .heat-3 { background: rgba(0, 216, 168, 0.7); }
+    .heat-4 { background: rgba(0, 216, 168, 1); }
+    .heat-legend { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; margin-top: 10px; }
+    .heat-legend .heat-cell { width: 12px; height: 12px; }
+
+    .insights .insight {
+      display: flex; gap: 12px;
+      padding: 14px;
+      background: var(--surface-elev);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      border-left: 3px solid var(--info);
+    }
+    .insight.tone-positive { border-left-color: var(--positive); }
+    .insight.tone-warning  { border-left-color: var(--warning); }
+    .insight.tone-tip      { border-left-color: var(--accent); }
+    .insight.tone-info     { border-left-color: var(--info); }
+    .insight .icon { font-size: 18px; flex-shrink: 0; }
+    .insight .text { font-size: 13px; line-height: 1.5; }
+
+    .debt-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .debt-box {
+      padding: 14px;
+      background: var(--surface-elev);
+      border-radius: 10px;
+      text-align: center;
+    }
+    .debt-box .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .debt-box .value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .debt-box .count { font-size: 11px; color: var(--muted); }
+    .debt-box.they-owe-me .value { color: var(--positive); }
+    .debt-box.i-owe .value { color: var(--negative); }
+
+    .debt-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0; border-bottom: 1px dashed var(--border);
+    }
+    .debt-row:last-child { border: none; }
+    .debt-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #5ab9ff, var(--accent));
+      display: flex; align-items: center; justify-content: center;
+      color: #06121b; font-weight: 700;
+    }
+    .debt-info { flex: 1; }
+    .debt-name { font-weight: 600; font-size: 13px; }
+    .debt-desc { color: var(--muted); font-size: 11px; }
+    .debt-amount { font-weight: 700; font-size: 14px; }
+    .debt-amount.positive { color: var(--positive); }
+    .debt-amount.negative { color: var(--negative); }
+
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface-elev) 0%, rgba(255,255,255,0.04) 50%, var(--surface-elev) 100%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 4px;
+      height: 14px;
+      width: 80%;
+    }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+    .err { color: var(--negative); font-size: 12px; padding: 8px 0; }
+  </style>
+  <link rel="stylesheet" href="/design.css">
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">F</div>
+        <div>
+          <h1>Finanzas IA</h1>
+          <div class="sub">Dashboard · usuario de prueba</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="/">Chat</a>
+        <a href="/dashboard.html" class="active">Dashboard</a>
+        <a href="/advisor.html">Asesor</a>
+        <a href="/admin.html" style="color:#9b6dff;">Admin</a>
+        <a href="/roadmap.html">Roadmap</a>
+        <button id="btn-export" style="background:var(--accent);color:#06121b;border:none;padding:8px 14px;border-radius:8px;font-family:inherit;font-weight:600;cursor:pointer;font-size:13px;margin-left:8px;">📥 Exportar</button>
+      </nav>
+    </header>
+
+    <!-- KPIs -->
+    <section class="grid-kpi" id="kpi-grid">
+      <div class="kpi balance">
+        <div class="label">Balance</div>
+        <div class="value" id="kpi-balance">—</div>
+        <div class="delta" id="kpi-balance-sub">acumulado total</div>
+      </div>
+      <div class="kpi income">
+        <div class="label">Ingresos</div>
+        <div class="value" id="kpi-income">—</div>
+        <div class="delta" id="kpi-income-sub">mes actual</div>
+      </div>
+      <div class="kpi expense">
+        <div class="label">Gastos</div>
+        <div class="value" id="kpi-expense">—</div>
+        <div class="delta" id="kpi-expense-sub">mes actual</div>
+      </div>
+      <div class="kpi savings">
+        <div class="label">Ahorro neto</div>
+        <div class="value" id="kpi-savings">—</div>
+        <div class="delta" id="kpi-savings-sub">ingresos − todo lo demás</div>
+      </div>
+    </section>
+
+    <!-- Tendencia + Categorías -->
+    <section class="row">
+      <div class="card">
+        <h2>Tendencia · últimos 6 meses</h2>
+        <div class="h-sub">Ingresos vs gastos por mes</div>
+        <div class="chart-wrap"><canvas id="chart-trend"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Gastos por categoría</h2>
+        <div class="h-sub">Distribución del mes actual</div>
+        <div class="doughnut-wrap"><canvas id="chart-cat"></canvas></div>
+        <div class="cat-list" id="cat-list"></div>
+      </div>
+    </section>
+
+    <!-- Heatmap + Insights -->
+    <section class="row">
+      <div class="card">
+        <h2>Heatmap de gastos · últimos 90 días</h2>
+        <div class="h-sub">Días con más actividad financiera</div>
+        <div class="heatmap" id="heatmap"></div>
+        <div class="heat-legend">
+          menos
+          <span class="heat-cell"></span>
+          <span class="heat-cell heat-1"></span>
+          <span class="heat-cell heat-2"></span>
+          <span class="heat-cell heat-3"></span>
+          <span class="heat-cell heat-4"></span>
+          más
+        </div>
+      </div>
+      <div class="card insights">
+        <h2>Insights · generados por IA</h2>
+        <div class="h-sub">Análisis automático de tu actividad</div>
+        <div id="insights-list">
+          <div class="insight tone-info"><div class="icon">⏳</div><div class="text">Pensando…</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deudas -->
+    <section class="row" style="grid-template-columns: 1fr;">
+      <div class="card">
+        <h2>Deudas</h2>
+        <div class="h-sub">Por cobrar y por pagar</div>
+
+        <div class="debt-summary" id="debt-summary">
+          <div class="debt-box they-owe-me">
+            <div class="label">Me deben</div>
+            <div class="value" id="debt-owed-me">—</div>
+            <div class="count" id="debt-owed-me-count"></div>
+          </div>
+          <div class="debt-box i-owe">
+            <div class="label">Yo debo</div>
+            <div class="value" id="debt-i-owe">—</div>
+            <div class="count" id="debt-i-owe-count"></div>
+          </div>
+          <div class="debt-box">
+            <div class="label">Neto</div>
+            <div class="value" id="debt-net">—</div>
+            <div class="count">saldo a favor / contra</div>
+          </div>
+        </div>
+
+        <div id="debt-list"></div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(async () => {
+  await window.finanzasAuth.ensureAuth();
+  const COLORS = ['#00d8a8', '#5ab9ff', '#f5a623', '#f15c6d', '#9b6dff', '#2ecc71', '#ff6e8e', '#43d9b6'];
+
+  function fmt(n) {
+    if (n == null) return '—';
+    const sign = n < 0 ? '-' : '';
+    const abs = Math.abs(n);
+    return sign + '$' + abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtShort(n) {
+    if (n == null) return '—';
+    return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  }
+  function el(id) { return document.getElementById(id); }
+  async function api(path) {
+    const r = await fetch(path);
+    if (!r.ok) throw new Error(`${r.status} ${r.statusText} — ${path}`);
+    return r.json();
+  }
+
+  // 1) Resumen
+  async function loadSummary() {
+    try {
+      const data = await api('/analytics/summary');
+      const t = data.totals;
+      el('kpi-balance').textContent = fmt(t.balance);
+      el('kpi-income').textContent  = fmt(t.income);
+      el('kpi-expense').textContent = fmt(t.expense);
+      el('kpi-savings').textContent = fmt(t.netSavings);
+    } catch (e) {
+      el('kpi-balance').textContent = 'error';
+      console.error(e);
+    }
+  }
+
+  // 2) Trend
+  async function loadTrend() {
+    const data = await api('/analytics/trend?months=6');
+    const labels = data.months.map(m => m.month);
+    new Chart(el('chart-trend'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Ingresos',
+            data: data.months.map(m => m.income),
+            borderColor: '#2ecc71',
+            backgroundColor: 'rgba(46,204,113,0.1)',
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2,
+            pointRadius: 3,
+          },
+          {
+            label: 'Gastos',
+            data: data.months.map(m => m.expense + m.billPayment),
+            borderColor: '#f15c6d',
+            backgroundColor: 'rgba(241,92,109,0.1)',
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2,
+            pointRadius: 3,
+          },
+        ],
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#8b94a8', font: { family: 'Inter', size: 11 } } },
+          tooltip: { backgroundColor: '#1a2236', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 },
+        },
+        scales: {
+          x: { ticks: { color: '#8b94a8' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: { ticks: { color: '#8b94a8', callback: v => fmtShort(v) }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        },
+      },
+    });
+  }
+
+  // 3) Categorías
+  async function loadCategories() {
+    const data = await api('/analytics/by-category?kind=EXPENSE');
+    const cats = data.categories.slice(0, 8);
+    new Chart(el('chart-cat'), {
+      type: 'doughnut',
+      data: {
+        labels: cats.map(c => c.category),
+        datasets: [{
+          data: cats.map(c => c.amount),
+          backgroundColor: COLORS,
+          borderWidth: 0,
+        }],
+      },
+      options: {
+        maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+          legend: { display: false },
+          tooltip: { backgroundColor: '#1a2236', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 },
+        },
+      },
+    });
+    const list = el('cat-list');
+    list.innerHTML = cats.map((c, i) => `
+      <div class="cat-row">
+        <div class="cat-dot" style="background:${COLORS[i % COLORS.length]}"></div>
+        <div class="cat-name">${c.category}</div>
+        <div class="cat-amount">${fmt(c.amount)}</div>
+        <div class="cat-pct">${c.percentage}%</div>
+      </div>
+    `).join('');
+  }
+
+  // 4) Heatmap
+  async function loadHeatmap() {
+    const data = await api('/analytics/heatmap?days=90');
+    const max = Math.max(...data.days.map(d => d.amount), 1);
+    const heatmap = el('heatmap');
+    // Reorder by week, starting from Sunday
+    // Find leading offset: the day-of-week of the first day in data
+    const first = new Date(data.days[0].date + 'T00:00:00');
+    const pad = first.getDay(); // 0 Sun .. 6 Sat
+    const cells = [];
+    for (let i = 0; i < pad; i++) cells.push({ pad: true });
+    for (const d of data.days) {
+      const ratio = d.amount / max;
+      let bucket = 0;
+      if (d.amount > 0) {
+        if (ratio < 0.25) bucket = 1;
+        else if (ratio < 0.5) bucket = 2;
+        else if (ratio < 0.75) bucket = 3;
+        else bucket = 4;
+      }
+      cells.push({ date: d.date, amount: d.amount, bucket });
+    }
+    heatmap.innerHTML = cells.map(c => {
+      if (c.pad) return `<div class="heat-cell" style="visibility:hidden"></div>`;
+      return `<div class="heat-cell heat-${c.bucket}" title="${c.date}: ${fmt(c.amount)}"></div>`;
+    }).join('');
+  }
+
+  // 5) Insights
+  async function loadInsights() {
+    const list = el('insights-list');
+    try {
+      const data = await api('/analytics/insights');
+      if (!data.insights || data.insights.length === 0) {
+        list.innerHTML = `<div class="insight tone-info"><div class="icon">ℹ️</div><div class="text">Aún no hay suficientes datos.</div></div>`;
+        return;
+      }
+      const iconByTone = { info: 'ℹ️', positive: '✅', warning: '⚠️', tip: '💡' };
+      list.innerHTML = data.insights.map(i => `
+        <div class="insight tone-${i.tone}">
+          <div class="icon">${iconByTone[i.tone] || 'ℹ️'}</div>
+          <div class="text">${i.text}</div>
+        </div>
+      `).join('');
+    } catch (e) {
+      list.innerHTML = `<div class="err">No pude cargar insights: ${e.message}</div>`;
+    }
+  }
+
+  // 6) Deudas
+  async function loadDebts() {
+    const [summary, list] = await Promise.all([api('/debts/summary'), api('/debts')]);
+    el('debt-owed-me').textContent = fmt(summary.theyOweMe.amount);
+    el('debt-owed-me-count').textContent = `${summary.theyOweMe.count} ${summary.theyOweMe.count === 1 ? 'persona' : 'personas'}`;
+    el('debt-i-owe').textContent = fmt(summary.iOwe.amount);
+    el('debt-i-owe-count').textContent = `${summary.iOwe.count} ${summary.iOwe.count === 1 ? 'persona' : 'personas'}`;
+    el('debt-net').textContent = fmt(summary.net);
+
+    const dl = el('debt-list');
+    if (list.length === 0) {
+      dl.innerHTML = `<div style="color: var(--muted); font-size: 13px; padding: 12px 0;">No hay deudas registradas todavía.</div>`;
+      return;
+    }
+    dl.innerHTML = list.map(d => {
+      const initial = (d.counterparty || '?').charAt(0).toUpperCase();
+      const isMine = d.direction === 'THEY_OWE_ME';
+      return `
+        <div class="debt-row">
+          <div class="debt-avatar">${initial}</div>
+          <div class="debt-info">
+            <div class="debt-name">${d.counterparty}</div>
+            <div class="debt-desc">${d.description || (isMine ? 'Te debe' : 'Le debes')} · ${new Date(d.occurredAt).toLocaleDateString('es')}</div>
+          </div>
+          <div class="debt-amount ${isMine ? 'positive' : 'negative'}">${isMine ? '+' : '-'}${fmt(d.amount).replace('-','').replace('$','$')}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Cargar todo en paralelo (excepto insights que es lento por la IA)
+  Promise.all([loadSummary(), loadTrend(), loadCategories(), loadHeatmap(), loadDebts()])
+    .catch(e => console.error('dashboard load error', e));
+  loadInsights();
+
+  // ----- Exportar reportes -----
+  const btnExport = document.getElementById('btn-export');
+  if (btnExport) btnExport.onclick = () => {
+    const existing = document.getElementById('export-menu');
+    if (existing) { existing.remove(); return; }
+    const now = new Date();
+    const y = now.getFullYear(), m = now.getMonth() + 1;
+    const opts = [
+      { label: '📄 Mensual (PDF)',  url: `/reports/monthly?year=${y}&month=${m}&format=pdf`, ext: '.pdf' },
+      { label: '📊 Mensual (Excel)', url: `/reports/monthly?year=${y}&month=${m}&format=xlsx`, ext: '.xlsx' },
+      { label: '📑 Transacciones (CSV)', url: `/reports/transactions?format=csv`, ext: '.csv' },
+      { label: '📅 Anual (PDF)',     url: `/reports/yearly?year=${y}&format=pdf`, ext: '.pdf' },
+    ];
+    const menu = document.createElement('div');
+    menu.id = 'export-menu';
+    menu.style.cssText = 'position:absolute;top:80px;right:28px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:6px;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,0.3);min-width:240px;';
+    menu.innerHTML = opts.map(o => `<button data-url="${o.url}" data-ext="${o.ext}" style="display:block;width:100%;text-align:left;background:transparent;color:var(--text);border:none;padding:10px 14px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:13px;">${o.label}</button>`).join('');
+    document.body.appendChild(menu);
+    menu.querySelectorAll('button').forEach(b => {
+      b.onmouseover = () => b.style.background = 'var(--surface-elev)';
+      b.onmouseout  = () => b.style.background = 'transparent';
+      b.onclick = async () => {
+        try {
+          const r = await fetch(b.dataset.url);
+          if (!r.ok) { alert(`Error ${r.status}`); return; }
+          const blob = await r.blob();
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'finanzas-' + new Date().toISOString().slice(0,10) + b.dataset.ext;
+          document.body.appendChild(a);
+          a.click();
+          URL.revokeObjectURL(a.href);
+          a.remove();
+          menu.remove();
+        } catch (err) { alert('Error: ' + err.message); }
+      };
+    });
+  };
+})();
+</script>
+<script src="/theme.js" defer></script>
+</body>
+</html>

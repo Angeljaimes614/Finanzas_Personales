@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finanzas IA · Admin</title>
+  <script>(function(){var k='finanzas-theme';var t=localStorage.getItem(k);if(!t){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;})();</script>
+  <script src="/auth.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0e1a; --surface: #111726; --surface-elev: #1a2236;
+      --border: rgba(255,255,255,0.06); --text: #e8ecf3; --muted: #8b94a8;
+      --accent: #9b6dff; --positive: #2ecc71; --negative: #f15c6d; --warning: #f5a623; --info: #5ab9ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif; font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      background-image: radial-gradient(800px 400px at 100% -10%, rgba(155,109,255,0.10), transparent 60%);
+      min-height: 100vh;
+    }
+    .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    aside {
+      background: #0a1020; border-right: 1px solid var(--border);
+      padding: 20px 12px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; padding: 4px; }
+    .brand .logo {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), #ff6e8e);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #06121b; font-size: 14px;
+    }
+    .brand h1 { font-size: 14px; font-weight: 700; }
+    .brand .sub { font-size: 10px; color: var(--muted); }
+    .sb-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+      color: var(--muted); font-weight: 500; cursor: pointer; font-size: 13px;
+      border: none; background: transparent; width: 100%; text-align: left;
+      font-family: inherit;
+    }
+    .sb-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .sb-item.active { background: rgba(155,109,255,0.15); color: var(--text); }
+    .sb-section { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 16px 12px 6px; }
+
+    main { padding: 28px; overflow-y: auto; max-height: 100vh; }
+    .pg-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .pg-sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; margin-bottom: 14px;
+    }
+    .card h2 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .card .h-sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+
+    .grid-kpi {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px; margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+      transition: transform .15s, border-color .15s;
+    }
+    .kpi:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.12); }
+    .kpi .lbl { color: var(--muted); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .val { font-size: 26px; font-weight: 700; margin-top: 6px; letter-spacing: -0.02em; }
+    .kpi .sub { color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .kpi.accent .val { color: var(--accent); }
+    .kpi.pos .val { color: var(--positive); }
+    .kpi.neg .val { color: var(--negative); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; }
+    .pill.ok { background: rgba(46,204,113,0.15); color: var(--positive); }
+    .pill.fail { background: rgba(241,92,109,0.15); color: var(--negative); }
+    .pill.admin { background: rgba(155,109,255,0.15); color: var(--accent); }
+    .pill.user { background: rgba(90,185,255,0.15); color: var(--info); }
+    .pill.warn { background: rgba(245,166,35,0.15); color: var(--warning); }
+    .pill.info { background: rgba(90,185,255,0.15); color: var(--info); }
+
+    input.search {
+      background: var(--surface-elev); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 14px; border-radius: 8px; font-family: inherit; font-size: 13px;
+      outline: none; width: 280px; margin-bottom: 14px;
+    }
+    input.search:focus { border-color: var(--accent); }
+    select.filter {
+      background: var(--surface-elev); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 14px; border-radius: 8px; font-family: inherit; font-size: 13px;
+      outline: none;
+    }
+    .filters { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .chart-wrap { position: relative; height: 280px; }
+    .loading { color: var(--muted); padding: 24px; text-align: center; }
+    .mono { font-family: ui-monospace, monospace; font-size: 11px; }
+    .check-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+    .check-row:last-child { border: none; }
+
+    @media (max-width: 768px) {
+      .app { grid-template-columns: 1fr; }
+      aside { display: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="/design.css">
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="logo">A</div>
+      <div>
+        <h1>Admin</h1>
+        <div class="sub">Finanzas IA</div>
+      </div>
+    </div>
+
+    <div class="sb-section">Plataforma</div>
+    <button class="sb-item active" data-section="overview">📊 Overview</button>
+    <button class="sb-item" data-section="users">👤 Usuarios</button>
+    <button class="sb-item" data-section="activity">📈 Actividad</button>
+
+    <div class="sb-section">Seguridad</div>
+    <button class="sb-item" data-section="audit">📜 Audit log</button>
+    <button class="sb-item" data-section="errors">⚠️ Errores</button>
+
+    <div class="sb-section">Sistema</div>
+    <button class="sb-item" data-section="health">💚 Health</button>
+
+    <div style="margin-top: auto; padding: 12px; border-top: 1px solid var(--border);">
+      <a href="/" style="color:var(--muted);font-size:11px;text-decoration:none;">← Volver al chat</a>
+    </div>
+  </aside>
+
+  <main>
+    <div id="pg-overview" class="page">
+      <div class="pg-title">Overview</div>
+      <div class="pg-sub">Estado global de la plataforma · actualizado en tiempo real</div>
+      <div id="overview-content" class="loading">Cargando…</div>
+    </div>
+
+    <div id="pg-users" class="page" style="display:none;">
+      <div class="pg-title">Usuarios</div>
+      <div class="pg-sub">Lista completa de cuentas, búsqueda y detalle</div>
+      <input class="search" id="users-search" placeholder="Buscar por email, nombre o UUID…">
+      <div class="card"><div id="users-content" class="loading">Cargando…</div></div>
+    </div>
+
+    <div id="pg-activity" class="page" style="display:none;">
+      <div class="pg-title">Actividad</div>
+      <div class="pg-sub">DAU / WAU / MAU · transacciones y nuevos usuarios por día</div>
+      <div id="activity-content" class="loading">Cargando…</div>
+    </div>
+
+    <div id="pg-audit" class="page" style="display:none;">
+      <div class="pg-title">Audit log</div>
+      <div class="pg-sub">Eventos registrados en el sistema</div>
+      <div class="filters">
+        <select class="filter" id="audit-action">
+          <option value="">Todas las acciones</option>
+          <option value="auth.register">auth.register</option>
+          <option value="auth.login">auth.login</option>
+          <option value="auth.refresh">auth.refresh</option>
+          <option value="auth.logout">auth.logout</option>
+          <option value="auth.dev-login">auth.dev-login</option>
+        </select>
+        <select class="filter" id="audit-status">
+          <option value="">Cualquier estado</option>
+          <option value="ok">OK</option>
+          <option value="fail">Fail</option>
+        </select>
+      </div>
+      <div class="card"><div id="audit-content" class="loading">Cargando…</div></div>
+    </div>
+
+    <div id="pg-errors" class="page" style="display:none;">
+      <div class="pg-title">Errores</div>
+      <div class="pg-sub">Eventos con status=fail · últimos 50</div>
+      <div class="card"><div id="errors-content" class="loading">Cargando…</div></div>
+    </div>
+
+    <div id="pg-health" class="page" style="display:none;">
+      <div class="pg-title">System health</div>
+      <div class="pg-sub">Estado del backend, base de datos y dependencias</div>
+      <div id="health-content" class="loading">Cargando…</div>
+    </div>
+  </main>
+</div>
+
+<script>
+(async () => {
+  await window.finanzasAuth.ensureAuth();
+
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const fmtNum = (n) => Number(n ?? 0).toLocaleString('en-US');
+  const fmtMoney = (n) => '$' + Number(n ?? 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const fmtDate = (iso) => iso ? new Date(iso).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+
+  async function api(path) {
+    const r = await fetch(path);
+    if (!r.ok) {
+      if (r.status === 403) throw new Error('No tienes permiso ADMIN. Haz dev-login o accede con una cuenta admin.');
+      throw new Error(`${r.status} ${r.statusText}`);
+    }
+    return r.json();
+  }
+
+  // ----- Sidebar nav -----
+  const loaded = new Set();
+  const loaders = {};
+  document.querySelectorAll('.sb-item').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.sb-item').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+      b.classList.add('active');
+      const id = b.dataset.section;
+      $(`pg-${id}`).style.display = '';
+      if (!loaded.has(id) && loaders[id]) { loaded.add(id); loaders[id](); }
+    };
+  });
+
+  // ----- Overview -----
+  loaders.overview = async () => {
+    try {
+      const d = await api('/admin/overview');
+      $('overview-content').innerHTML = `
+        <div class="grid-kpi">
+          <div class="kpi accent"><div class="lbl">Usuarios</div><div class="val">${fmtNum(d.totals.users)}</div><div class="sub">+${d.growth.newUsersToday} hoy, +${d.growth.newUsersWeek} semana</div></div>
+          <div class="kpi"><div class="lbl">Transacciones</div><div class="val">${fmtNum(d.totals.transactions)}</div><div class="sub">${d.growth.txToday} hoy · ${d.growth.txWeek} semana · ${d.growth.txMonth} mes</div></div>
+          <div class="kpi"><div class="lbl">Grupos</div><div class="val">${fmtNum(d.totals.groups)}</div><div class="sub">familias / parejas / roommates</div></div>
+          <div class="kpi"><div class="lbl">Deudas</div><div class="val">${fmtNum(d.totals.debts)}</div><div class="sub">registradas en el sistema</div></div>
+          <div class="kpi"><div class="lbl">Items en seguimiento</div><div class="val">${fmtNum(d.totals.trackedItems)}</div><div class="sub">cuotas, préstamos, metas</div></div>
+          <div class="kpi"><div class="lbl">Memorias IA</div><div class="val">${fmtNum(d.totals.memories)}</div><div class="sub">hechos perdurables</div></div>
+          <div class="kpi pos"><div class="lbl">Flujo financiero hoy</div><div class="val">${fmtMoney(d.financialFlow.today)}</div><div class="sub">suma de transacciones del día</div></div>
+          <div class="kpi pos"><div class="lbl">Flujo financiero mes</div><div class="val">${fmtMoney(d.financialFlow.thisMonth)}</div><div class="sub">mes corriente</div></div>
+        </div>
+
+        <div class="card">
+          <h2>Uso de IA</h2>
+          <div class="h-sub">Estimación de llamadas a Gemini hoy</div>
+          <div class="check-row"><div>Llamadas hoy (estimadas)</div><div><b>${fmtNum(d.aiUsage.callsTodayEstimate)}</b></div></div>
+          <div class="check-row"><div>Modelo</div><div class="mono">${escapeHtml(d.aiUsage.model)}</div></div>
+        </div>
+      `;
+    } catch (e) { $('overview-content').innerHTML = `<div class="card" style="color:var(--negative);">${escapeHtml(e.message)}</div>`; }
+  };
+
+  // ----- Users -----
+  let lastUsersQ = '';
+  async function loadUsers() {
+    try {
+      const search = $('users-search').value.trim();
+      lastUsersQ = search;
+      const rows = await api(`/admin/users${search ? '?search=' + encodeURIComponent(search) : ''}`);
+      $('users-content').innerHTML = `
+        <table>
+          <thead><tr>
+            <th>Email</th><th>Nombre</th><th>Roles</th><th>Level</th><th>Tx</th><th>Grupos</th><th>Creado</th><th>Último login</th>
+          </tr></thead>
+          <tbody>
+            ${rows.length === 0 ? `<tr><td colspan="8" style="color:var(--muted);text-align:center;padding:24px;">Sin resultados</td></tr>` :
+              rows.map(u => `
+                <tr>
+                  <td>${escapeHtml(u.email ?? '—')}</td>
+                  <td>${escapeHtml(u.name ?? '—')}</td>
+                  <td>${(u.roles||[]).map(r => `<span class="pill ${r==='ADMIN'?'admin':'user'}">${r}</span>`).join(' ')}</td>
+                  <td>L${u.level} <span style="color:var(--muted);font-size:11px;">${u.xp} XP</span></td>
+                  <td>${u.counts.transactions}</td>
+                  <td>${u.counts.groupMemberships}</td>
+                  <td style="color:var(--muted);font-size:11px;">${fmtDate(u.createdAt)}</td>
+                  <td style="color:var(--muted);font-size:11px;">${fmtDate(u.lastLoginAt)}</td>
+                </tr>
+              `).join('')}
+          </tbody>
+        </table>
+      `;
+    } catch (e) { $('users-content').innerHTML = `<div style="color:var(--negative);">${escapeHtml(e.message)}</div>`; }
+  }
+  loaders.users = loadUsers;
+  let usersDebounce;
+  $('users-search').oninput = () => { clearTimeout(usersDebounce); usersDebounce = setTimeout(loadUsers, 250); };
+
+  // ----- Activity -----
+  loaders.activity = async () => {
+    try {
+      const d = await api('/admin/activity');
+      $('activity-content').innerHTML = `
+        <div class="grid-kpi">
+          <div class="kpi accent"><div class="lbl">DAU</div><div class="val">${d.dau}</div><div class="sub">activos hoy</div></div>
+          <div class="kpi"><div class="lbl">WAU</div><div class="val">${d.wau}</div><div class="sub">últimos 7 días</div></div>
+          <div class="kpi"><div class="lbl">MAU</div><div class="val">${d.mau}</div><div class="sub">últimos 30 días</div></div>
+        </div>
+        <div class="card">
+          <h2>Actividad · últimos 14 días</h2>
+          <div class="h-sub">Transacciones por día y nuevos usuarios</div>
+          <div class="chart-wrap"><canvas id="chart-activity"></canvas></div>
+        </div>
+      `;
+      new Chart($('chart-activity'), {
+        type: 'bar',
+        data: {
+          labels: d.series.map(x => x.date.slice(5)),
+          datasets: [
+            { label: 'Transacciones', data: d.series.map(x => x.transactions), backgroundColor: 'rgba(155,109,255,0.6)', borderRadius: 4 },
+            { label: 'Nuevos usuarios', data: d.series.map(x => x.newUsers), backgroundColor: 'rgba(90,185,255,0.6)', borderRadius: 4 },
+          ],
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#8b94a8', font: { family: 'Inter', size: 11 } } },
+            tooltip: { backgroundColor: '#1a2236', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 },
+          },
+          scales: {
+            x: { ticks: { color: '#8b94a8' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { ticks: { color: '#8b94a8' }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true },
+          },
+        },
+      });
+    } catch (e) { $('activity-content').innerHTML = `<div class="card" style="color:var(--negative);">${escapeHtml(e.message)}</div>`; }
+  };
+
+  // ----- Audit -----
+  async function loadAudit() {
+    try {
+      const action = $('audit-action').value;
+      const status = $('audit-status').value;
+      const qs = new URLSearchParams();
+      if (action) qs.set('action', action);
+      if (status) qs.set('status', status);
+      const rows = await api(`/admin/audit${qs.toString() ? '?' + qs : ''}`);
+      $('audit-content').innerHTML = `
+        <table>
+          <thead><tr>
+            <th>Fecha</th><th>Acción</th><th>Estado</th><th>Usuario</th><th>IP</th><th>UserAgent</th><th>Metadata</th>
+          </tr></thead>
+          <tbody>
+            ${rows.length === 0 ? `<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:24px;">Sin eventos</td></tr>` :
+              rows.map(e => `
+                <tr>
+                  <td class="mono">${fmtDate(e.createdAt)}</td>
+                  <td class="mono">${escapeHtml(e.action)}</td>
+                  <td><span class="pill ${e.status==='ok'?'ok':'fail'}">${e.status.toUpperCase()}</span></td>
+                  <td>${e.user ? escapeHtml(e.user.email || e.user.name || '—') : '—'}</td>
+                  <td class="mono" style="color:var(--muted);">${escapeHtml(e.ip || '—')}</td>
+                  <td class="mono" style="color:var(--muted);font-size:10px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(e.userAgent || '—')}</td>
+                  <td class="mono" style="color:var(--muted);font-size:10px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${e.metadata ? escapeHtml(JSON.stringify(e.metadata)) : ''}</td>
+                </tr>
+              `).join('')}
+          </tbody>
+        </table>
+      `;
+    } catch (e) { $('audit-content').innerHTML = `<div style="color:var(--negative);">${escapeHtml(e.message)}</div>`; }
+  }
+  loaders.audit = loadAudit;
+  $('audit-action').onchange = loadAudit;
+  $('audit-status').onchange = loadAudit;
+
+  // ----- Errors -----
+  loaders.errors = async () => {
+    try {
+      const rows = await api('/admin/errors');
+      $('errors-content').innerHTML = rows.length === 0
+        ? `<div style="color:var(--muted);padding:24px;text-align:center;">Sin errores recientes ✨</div>`
+        : `<table>
+            <thead><tr><th>Fecha</th><th>Acción</th><th>Usuario</th><th>IP</th><th>Razón</th></tr></thead>
+            <tbody>${rows.map(e => `
+              <tr>
+                <td class="mono">${fmtDate(e.createdAt)}</td>
+                <td class="mono">${escapeHtml(e.action)}</td>
+                <td>${e.user ? escapeHtml(e.user.email || '—') : '—'}</td>
+                <td class="mono" style="color:var(--muted);">${escapeHtml(e.ip || '—')}</td>
+                <td class="mono" style="color:var(--muted);">${e.metadata ? escapeHtml(JSON.stringify(e.metadata)) : ''}</td>
+              </tr>
+            `).join('')}</tbody>
+          </table>`;
+    } catch (e) { $('errors-content').innerHTML = `<div style="color:var(--negative);">${escapeHtml(e.message)}</div>`; }
+  };
+
+  // ----- Health -----
+  loaders.health = async () => {
+    try {
+      const d = await api('/admin/health');
+      $('health-content').innerHTML = `
+        <div class="grid-kpi">
+          <div class="kpi ${d.checks.database.ok ? 'pos' : 'neg'}">
+            <div class="lbl">PostgreSQL</div>
+            <div class="val">${d.checks.database.ok ? 'OK' : 'DOWN'}</div>
+            <div class="sub">${d.checks.database.latencyMs != null ? d.checks.database.latencyMs + ' ms' : 'sin respuesta'}</div>
+          </div>
+          <div class="kpi ${d.checks.gemini.ok ? 'pos' : 'neg'}">
+            <div class="lbl">Gemini IA</div>
+            <div class="val">${d.checks.gemini.ok ? 'OK' : 'NO CONFIG'}</div>
+            <div class="sub">${escapeHtml(d.checks.gemini.model)}</div>
+          </div>
+          <div class="kpi">
+            <div class="lbl">Uptime</div>
+            <div class="val">${Math.floor(d.uptimeSeconds / 60)} min</div>
+            <div class="sub">${d.uptimeSeconds} segundos</div>
+          </div>
+          <div class="kpi">
+            <div class="lbl">Memoria</div>
+            <div class="val">${d.memory.heapUsedMb} MB</div>
+            <div class="sub">heap / ${d.memory.heapTotalMb} MB · rss ${d.memory.rssMb} MB</div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Detalles del proceso</h2>
+          <div class="check-row"><div>Node.js</div><div class="mono">${escapeHtml(d.nodeVersion)}</div></div>
+          <div class="check-row"><div>PID</div><div class="mono">${d.pid}</div></div>
+          <div class="check-row"><div>NODE_ENV</div><div><span class="pill ${d.checks.env==='production'?'admin':'info'}">${escapeHtml(d.checks.env)}</span></div></div>
+        </div>
+      `;
+    } catch (e) { $('health-content').innerHTML = `<div class="card" style="color:var(--negative);">${escapeHtml(e.message)}</div>`; }
+  };
+
+  // Cargar overview al inicio
+  loaded.add('overview');
+  loaders.overview();
+})();
+</script>
+<script src="/theme.js" defer></script>
+</body>
+</html>

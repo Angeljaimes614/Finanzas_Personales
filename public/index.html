@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finanzas IA — Chat de pruebas</title>
+  <script>(function(){var k='finanzas-theme';var t=localStorage.getItem(k);if(!t){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;})();</script>
+  <script src="/auth.js"></script>
+  <style>
+    :root {
+      --bg: #0b141a;
+      --panel: #111b21;
+      --header: #202c33;
+      --bubble-me: #005c4b;
+      --bubble-ia: #202c33;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --accent: #00a884;
+      --danger: #f15c6d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      box-shadow: 0 0 40px rgba(0,0,0,.5);
+    }
+    header {
+      background: var(--header);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid #2a3942;
+    }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #00d8a8);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold; color: white;
+    }
+    .title { font-weight: 600; font-size: 16px; }
+    .subtitle { font-size: 12px; color: var(--muted); }
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background-image: radial-gradient(circle at top, rgba(0,168,132,0.08), transparent 60%);
+    }
+    .bubble {
+      max-width: 80%;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.4;
+      word-wrap: break-word;
+      position: relative;
+    }
+    .bubble.me { align-self: flex-end; background: var(--bubble-me); border-bottom-right-radius: 2px; }
+    .bubble.ia { align-self: flex-start; background: var(--bubble-ia); border-bottom-left-radius: 2px; }
+    .bubble .meta {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 6px;
+    }
+    .bubble img {
+      max-width: 100%;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      display: block;
+    }
+    .bubble audio { width: 100%; margin-bottom: 4px; }
+    .bubble .filename { font-size: 11px; color: var(--muted); }
+    .typing {
+      align-self: flex-start;
+      background: var(--bubble-ia);
+      padding: 10px 14px;
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      font-style: italic;
+    }
+    .attachments {
+      padding: 0 16px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-height: 0;
+    }
+    .chip {
+      background: #2a3942;
+      padding: 6px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip button {
+      background: none; border: none; color: var(--danger);
+      cursor: pointer; font-size: 14px; line-height: 1;
+    }
+    footer {
+      padding: 12px;
+      background: var(--header);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    footer button {
+      background: #2a3942;
+      border: none;
+      color: var(--text);
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    footer button:hover { background: #38444d; }
+    footer button.recording { background: var(--danger); animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: 0.5; } }
+    #text {
+      flex: 1;
+      background: #2a3942;
+      border: none;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 20px;
+      font-size: 14px;
+      outline: none;
+    }
+    #send { background: var(--accent); }
+    #send:disabled { opacity: 0.4; cursor: not-allowed; }
+    .error { color: var(--danger); }
+    .hint { color: var(--muted); font-size: 11px; text-align: center; padding: 8px 16px; }
+  </style>
+  <link rel="stylesheet" href="/design.css">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="avatar">F</div>
+      <div style="flex:1">
+        <div class="title">Finanzas IA</div>
+        <div class="subtitle">Chat de pruebas · backend local</div>
+      </div>
+      <a href="/dashboard.html" style="color:var(--accent);text-decoration:none;font-size:12px;font-weight:500;padding:6px 10px;border:1px solid var(--accent);border-radius:8px;margin-right:6px;">Dashboard</a>
+      <a href="/advisor.html"   style="color:#9b6dff;text-decoration:none;font-size:12px;font-weight:500;padding:6px 10px;border:1px solid #9b6dff;border-radius:8px;">Asesor</a>
+    </header>
+
+    <div id="messages">
+      <div class="bubble ia">
+        ¡Hola! Mándame un mensaje, una foto de un recibo o una nota de voz.
+        Cosas que puedes probar:
+        <ul style="margin: 6px 0 0 16px; padding: 0; font-size: 13px;">
+          <li>"gasté 35 en cena"</li>
+          <li>"me pagaron 800"</li>
+          <li>"le presté 50 a María"</li>
+          <li>"gasté demasiado este mes"</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="attachments" class="attachments"></div>
+
+    <footer>
+      <button id="btn-image" title="Adjuntar imagen">📷</button>
+      <button id="btn-mic" title="Grabar nota de voz">🎤</button>
+      <input id="text" type="text" placeholder="Escribe un mensaje" autocomplete="off" />
+      <button id="send" title="Enviar">➤</button>
+    </footer>
+
+    <input type="file" id="file-image" accept="image/*" style="display:none">
+  </div>
+
+<script>
+(async () => {
+  await window.finanzasAuth.ensureAuth();
+  const $messages = document.getElementById('messages');
+  const $attachments = document.getElementById('attachments');
+  const $text = document.getElementById('text');
+  const $send = document.getElementById('send');
+  const $btnImage = document.getElementById('btn-image');
+  const $btnMic = document.getElementById('btn-mic');
+  const $fileImage = document.getElementById('file-image');
+
+  /** @type {Array<{kind:'image'|'audio', file:File, preview?:string}>} */
+  let attached = [];
+  let recorder = null;
+  let recorderChunks = [];
+  let recording = false;
+
+  function scrollDown() {
+    $messages.scrollTop = $messages.scrollHeight;
+  }
+
+  function bubble(side, html) {
+    const div = document.createElement('div');
+    div.className = 'bubble ' + side;
+    div.innerHTML = html;
+    $messages.appendChild(div);
+    scrollDown();
+    return div;
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  }
+
+  function renderAttachments() {
+    $attachments.innerHTML = '';
+    attached.forEach((a, idx) => {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.innerHTML = `<span>${a.kind === 'image' ? '🖼️' : '🎤'} ${escapeHtml(a.file.name)}</span><button data-idx="${idx}">✕</button>`;
+      chip.querySelector('button').onclick = () => { attached.splice(idx, 1); renderAttachments(); };
+      $attachments.appendChild(chip);
+    });
+  }
+
+  function userBubbleContent(text) {
+    const parts = [];
+    for (const a of attached) {
+      if (a.kind === 'image') {
+        parts.push(`<img src="${a.preview}" alt="img">`);
+      } else if (a.kind === 'audio') {
+        parts.push(`<audio controls src="${a.preview}"></audio>`);
+      }
+      parts.push(`<div class="filename">${escapeHtml(a.file.name)}</div>`);
+    }
+    if (text) parts.push(`<div>${escapeHtml(text)}</div>`);
+    return parts.join('');
+  }
+
+  async function send() {
+    const text = $text.value.trim();
+    if (!text && attached.length === 0) return;
+
+    $send.disabled = true;
+    bubble('me', userBubbleContent(text));
+
+    const fd = new FormData();
+    if (text) fd.append('text', text);
+    attached.forEach((a) => {
+      const field = a.kind === 'image' ? 'image' : 'audio';
+      fd.append(field, a.file, a.file.name);
+    });
+
+    $text.value = '';
+    attached = [];
+    renderAttachments();
+
+    const typing = document.createElement('div');
+    typing.className = 'typing';
+    typing.textContent = 'Finanzas IA está escribiendo…';
+    $messages.appendChild(typing);
+    scrollDown();
+
+    try {
+      const resp = await fetch('/messages', { method: 'POST', body: fd });
+      typing.remove();
+      if (!resp.ok) {
+        const errBody = await resp.text();
+        bubble('ia', `<span class="error">Error ${resp.status}: ${escapeHtml(errBody)}</span>`);
+      } else {
+        const data = await resp.json();
+        const ev = data.event || {};
+        const rec = data.record || {};
+        const metaParts = [];
+        if (ev.type)         metaParts.push(`tipo: <b>${escapeHtml(ev.type)}</b>`);
+        if (ev.amount != null) metaParts.push(`monto: <b>${escapeHtml(ev.amount)}</b>`);
+        if (ev.merchant)     metaParts.push(`comercio: <b>${escapeHtml(ev.merchant)}</b>`);
+        if (ev.category)     metaParts.push(`categoría: <b>${escapeHtml(ev.category)}</b>`);
+        if (ev.counterparty) metaParts.push(`con: <b>${escapeHtml(ev.counterparty)}</b>`);
+        if (data.source)     metaParts.push(`canal: ${escapeHtml(data.source)}`);
+        if (rec.kind)        metaParts.push(`guardado: ${escapeHtml(rec.kind)}`);
+
+        const replyHtml = escapeHtml(data.reply || '…');
+        const metaHtml = metaParts.length ? `<div class="meta">${metaParts.join(' · ')}</div>` : '';
+        bubble('ia', `<div>${replyHtml}</div>${metaHtml}`);
+      }
+    } catch (err) {
+      typing.remove();
+      bubble('ia', `<span class="error">Sin conexión al backend: ${escapeHtml(err.message)}</span>`);
+    } finally {
+      $send.disabled = false;
+      $text.focus();
+    }
+  }
+
+  $send.onclick = send;
+  $text.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+
+  $btnImage.onclick = () => $fileImage.click();
+  $fileImage.onchange = () => {
+    const f = $fileImage.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      attached.push({ kind: 'image', file: f, preview: reader.result });
+      renderAttachments();
+    };
+    reader.readAsDataURL(f);
+    $fileImage.value = '';
+  };
+
+  $btnMic.onclick = async () => {
+    if (recording) {
+      recorder.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recorderChunks = [];
+      // Preferir ogg (Gemini Flash lo soporta nativo); webm es fallback.
+      const mime = MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')
+        ? 'audio/ogg;codecs=opus'
+        : (MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '');
+      recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size) recorderChunks.push(e.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(recorderChunks, { type: recorder.mimeType || 'audio/webm' });
+        const ext = (blob.type.includes('ogg') ? 'ogg' : 'webm');
+        const file = new File([blob], `nota-${Date.now()}.${ext}`, { type: blob.type });
+        const url = URL.createObjectURL(blob);
+        attached.push({ kind: 'audio', file, preview: url });
+        renderAttachments();
+        $btnMic.classList.remove('recording');
+        $btnMic.textContent = '🎤';
+        recording = false;
+      };
+      recorder.start();
+      recording = true;
+      $btnMic.classList.add('recording');
+      $btnMic.textContent = '⏹';
+    } catch (err) {
+      bubble('ia', `<span class="error">No pude acceder al micrófono: ${escapeHtml(err.message)}</span>`);
+    }
+  };
+})();
+</script>
+<script src="/theme.js" defer></script>
+</body>
+</html>

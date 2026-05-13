@@ -1,0 +1,201 @@
+/**
+ * Finanzas IA — Sistema de diseño unificado
+ * Carga DESPUÉS de los <style> inline de cada página para overridar vía especificidad.
+ *
+ * Light/dark: setea data-theme="light" o "dark" en <html>.
+ * theme.js maneja el toggle y la persistencia (localStorage: finanzas-theme).
+ */
+
+/* ========== Light palette (override) ========== */
+:root[data-theme="light"] {
+  --bg:           #f6f8fb;
+  --surface:      #ffffff;
+  --surface-elev: #f0f4fa;
+  --border:       rgba(15, 23, 42, 0.08);
+  --text:         #0f172a;
+  --muted:        #64748b;
+  --accent:       #00a884;
+  --accent-dim:   #008e72;
+  --positive:     #16a34a;
+  --negative:     #dc2626;
+  --warning:      #d97706;
+  --info:         #2563eb;
+
+  /* Bubble (chat) */
+  --bubble-me:    #00a884;
+  --bubble-ia:    #f1f5f9;
+  --header:       #ffffff;
+  --panel:        #f8fafc;
+}
+
+:root[data-theme="light"] body {
+  background-image:
+    radial-gradient(800px 400px at 20% -10%, rgba(0, 168, 132, 0.10), transparent 60%),
+    radial-gradient(600px 400px at 100% 0%, rgba(37, 99, 235, 0.06), transparent 60%);
+}
+
+/* En light: aside del admin no es casi-negro */
+:root[data-theme="light"] aside {
+  background: #ffffff !important;
+  border-right-color: var(--border) !important;
+}
+
+:root[data-theme="light"] .bubble.me {
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .sb-item.active {
+  background: rgba(0, 168, 132, 0.12) !important;
+}
+
+/* Tablas en light */
+:root[data-theme="light"] th {
+  color: var(--muted);
+}
+:root[data-theme="light"] tbody tr:hover {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+/* ========== Theme toggle button ========== */
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.18s ease;
+  font-family: inherit;
+}
+.theme-toggle:hover {
+  background: var(--surface-elev);
+  transform: rotate(15deg) scale(1.05);
+}
+.theme-toggle.fixed {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* ========== Animaciones ========== */
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; } to { opacity: 1; }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: none; }
+}
+
+.fade-in-up { animation: fade-in-up 0.35s ease both; }
+.fade-in    { animation: fade-in 0.25s ease both; }
+.scale-in   { animation: scale-in 0.22s ease both; }
+
+/* Cards fade-up con stagger (cuando hay varias seguidas) */
+.grid-kpi > * { animation: fade-in-up 0.4s ease both; }
+.grid-kpi > *:nth-child(1) { animation-delay: 0.02s; }
+.grid-kpi > *:nth-child(2) { animation-delay: 0.06s; }
+.grid-kpi > *:nth-child(3) { animation-delay: 0.10s; }
+.grid-kpi > *:nth-child(4) { animation-delay: 0.14s; }
+.grid-kpi > *:nth-child(5) { animation-delay: 0.18s; }
+.grid-kpi > *:nth-child(6) { animation-delay: 0.22s; }
+.grid-kpi > *:nth-child(7) { animation-delay: 0.26s; }
+.grid-kpi > *:nth-child(8) { animation-delay: 0.30s; }
+
+/* ========== Skeleton loaders ========== */
+.skel-line {
+  display: inline-block;
+  height: 12px;
+  width: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--surface-elev) 0%, rgba(127, 127, 127, 0.18) 50%, var(--surface-elev) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+.skel-line.short { width: 40%; }
+.skel-line.mid   { width: 70%; }
+.skel-block {
+  display: block;
+  height: 80px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--surface-elev) 0%, rgba(127, 127, 127, 0.18) 50%, var(--surface-elev) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* ========== Toast notifications ========== */
+.toast-container {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 9999;
+  pointer-events: none;
+}
+.toast {
+  background: var(--surface-elev);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  padding: 12px 18px;
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 13px;
+  min-width: 260px;
+  max-width: 380px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  animation: scale-in 0.22s ease both;
+  pointer-events: auto;
+}
+.toast.success { border-left-color: var(--positive); }
+.toast.warn    { border-left-color: var(--warning); }
+.toast.error   { border-left-color: var(--negative); }
+.toast.info    { border-left-color: var(--info); }
+.toast .t-title { font-weight: 600; margin-bottom: 2px; }
+.toast .t-body  { color: var(--muted); }
+
+/* ========== Mejoras responsive ========== */
+@media (max-width: 768px) {
+  .container { padding: 16px !important; }
+  .grid-kpi { grid-template-columns: 1fr 1fr !important; }
+  header.topbar { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .nav { flex-wrap: wrap; }
+  .row { grid-template-columns: 1fr !important; }
+  table { font-size: 12px; }
+  th, td { padding: 6px 8px !important; }
+}
+@media (max-width: 480px) {
+  .grid-kpi { grid-template-columns: 1fr !important; }
+  .tabs { overflow-x: auto; flex-wrap: nowrap !important; }
+  .tab { flex: none !important; min-width: 90px !important; }
+}
+
+/* ========== Microinteracciones ========== */
+button, .btn { transition: all 0.15s ease; }
+button:active, .btn:active { transform: scale(0.97); }
+.card { transition: border-color 0.2s ease, transform 0.15s ease; }
+.card:hover { border-color: rgba(127, 127, 127, 0.2); }
+.kpi:hover { transform: translateY(-2px); }
+a { transition: color 0.15s ease; }
+
+/* Focus visible más limpio */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}

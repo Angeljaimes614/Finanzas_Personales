@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+.DS_Store
+coverage/
+
+# Credenciales Firebase Admin — contienen private key.
+firebase-service-account.json
+*-firebase-adminsdk-*.json
+
+# Outputs locales (uploads de usuarios, exports de test, cache de TS).
+storage/
+exports-test/
+*.tsbuildinfo
+.idea/
+.vscode/

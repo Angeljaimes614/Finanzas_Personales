@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finanzas IA · Asesor</title>
+  <script>(function(){var k='finanzas-theme';var t=localStorage.getItem(k);if(!t){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}document.documentElement.dataset.theme=t;})();</script>
+  <script src="/auth.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111726;
+      --surface-elev: #1a2236;
+      --border: rgba(255,255,255,0.06);
+      --text: #e8ecf3;
+      --muted: #8b94a8;
+      --accent: #00d8a8;
+      --positive: #2ecc71;
+      --negative: #f15c6d;
+      --warning: #f5a623;
+      --info: #5ab9ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      background-image:
+        radial-gradient(800px 400px at 80% -10%, rgba(0, 216, 168, 0.12), transparent 60%),
+        radial-gradient(600px 400px at 0% 0%, rgba(155, 109, 255, 0.08), transparent 60%);
+      min-height: 100vh;
+    }
+    .container { max-width: 980px; margin: 0 auto; padding: 28px; }
+
+    header.topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand .logo {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), #9b6dff);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: #06121b;
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand .sub { color: var(--muted); font-size: 12px; }
+    .nav { display: flex; gap: 4px; }
+    .nav a {
+      color: var(--muted); text-decoration: none;
+      padding: 8px 14px; border-radius: 8px;
+      font-size: 13px; font-weight: 500;
+    }
+    .nav a:hover, .nav a.active { color: var(--text); background: var(--surface); }
+
+    .tabs {
+      display: flex; gap: 6px;
+      background: var(--surface);
+      padding: 6px; border-radius: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      flex: 1; min-width: 100px;
+      padding: 10px 14px;
+      background: transparent;
+      color: var(--muted);
+      border: none; border-radius: 8px;
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; text-align: center;
+      transition: all 0.15s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { background: var(--surface-elev); color: var(--text); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 14px;
+    }
+    .card h2 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .card .h-sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+    .summary { font-size: 15px; line-height: 1.6; color: var(--text); }
+
+    .bullets { margin-top: 12px; }
+    .bullet {
+      display: flex; gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .bullet:last-child { border: none; }
+    .bullet .ic { font-size: 16px; flex-shrink: 0; line-height: 1.4; }
+    .bullet .tx { font-size: 13px; line-height: 1.5; }
+
+    .kv {
+      display: grid; grid-template-columns: 1fr auto; gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .kv:last-child { border: none; }
+    .kv .k { color: var(--muted); font-size: 12px; }
+    .kv .v { font-weight: 700; font-size: 14px; }
+    .kv .note { color: var(--muted); font-size: 11px; grid-column: 1 / -1; }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+    .pill.warn { background: rgba(245, 166, 35, 0.15); color: var(--warning); }
+    .pill.pos  { background: rgba(46, 204, 113, 0.15); color: var(--positive); }
+    .pill.neg  { background: rgba(241, 92, 109, 0.15); color: var(--negative); }
+    .pill.info { background: rgba(90, 185, 255, 0.15); color: var(--info); }
+
+    .loading {
+      text-align: center; padding: 24px;
+      color: var(--muted); font-style: italic; font-size: 13px;
+    }
+    .err { color: var(--negative); font-size: 12px; padding: 8px 0; }
+
+    /* Memoria */
+    .memory-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .memory-row:last-child { border: none; }
+    .memory-key {
+      background: var(--surface-elev);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--accent);
+      font-family: ui-monospace, monospace;
+      flex-shrink: 0;
+    }
+    .memory-value { flex: 1; font-size: 13px; }
+    .memory-actions button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .memory-actions button:hover { color: var(--negative); border-color: var(--negative); }
+    .memory-empty {
+      padding: 30px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .memory-empty .hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--info);
+    }
+  </style>
+  <link rel="stylesheet" href="/design.css">
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div>
+          <h1>Asesor IA</h1>
+          <div class="sub">Análisis y memoria de tu vida financiera</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="/">Chat</a>
+        <a href="/dashboard.html">Dashboard</a>
+        <a href="/advisor.html" class="active">Asesor</a>
+        <a href="/roadmap.html">Roadmap</a>
+      </nav>
+    </header>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-panel="weekly">📆 Semana</button>
+      <button class="tab" data-panel="monthly">🗓️ Mes</button>
+      <button class="tab" data-panel="patterns">🔍 Patrones</button>
+      <button class="tab" data-panel="forecast">📈 Predicción</button>
+      <button class="tab" data-panel="memory">🧠 Memoria</button>
+      <button class="tab" data-panel="items">🎯 Compromisos</button>
+      <button class="tab" data-panel="achievements">🏆 Logros</button>
+      <button class="tab" data-panel="family">👨‍👩‍👧 Familia</button>
+      <button class="tab" data-panel="alerts">🔔 Alertas <span id="alerts-badge" class="pill warn" style="display:none;margin-left:4px;"></span></button>
+    </div>
+
+    <!-- WEEKLY -->
+    <section class="panel active" id="panel-weekly">
+      <div class="card">
+        <h2>Análisis de la semana</h2>
+        <div class="h-sub">Semana actual vs anterior · generado por IA</div>
+        <div id="weekly-content" class="loading">Analizando tu semana…</div>
+      </div>
+    </section>
+
+    <!-- MONTHLY -->
+    <section class="panel" id="panel-monthly">
+      <div class="card">
+        <h2>Resumen del mes</h2>
+        <div class="h-sub">Mes actual vs anterior · generado por IA</div>
+        <div id="monthly-content" class="loading">Analizando tu mes…</div>
+      </div>
+    </section>
+
+    <!-- PATTERNS -->
+    <section class="panel" id="panel-patterns">
+      <div class="card">
+        <h2>Patrones detectados</h2>
+        <div class="h-sub">Hábitos y comercios recurrentes · últimos 90 días</div>
+        <div id="patterns-content" class="loading">Detectando patrones…</div>
+      </div>
+    </section>
+
+    <!-- FORECAST -->
+    <section class="panel" id="panel-forecast">
+      <div class="card">
+        <h2>Predicción y proyección</h2>
+        <div class="h-sub">Cierre de mes y próximo mes · basado en promedios</div>
+        <div id="forecast-content" class="loading">Proyectando…</div>
+      </div>
+    </section>
+
+    <!-- MEMORY -->
+    <section class="panel" id="panel-memory">
+      <div class="card">
+        <h2>Memoria contextual</h2>
+        <div class="h-sub">Hechos que la IA recuerda de ti entre conversaciones</div>
+        <div id="memory-content" class="loading">Cargando memoria…</div>
+      </div>
+    </section>
+
+    <!-- TRACKED ITEMS -->
+    <section class="panel" id="panel-items">
+      <div class="card">
+        <h2>Compromisos y items en seguimiento</h2>
+        <div class="h-sub">Cuotas, préstamos, metas de ahorro · la IA los detecta de tus mensajes</div>
+        <div id="items-content" class="loading">Cargando…</div>
+      </div>
+    </section>
+
+    <!-- ACHIEVEMENTS -->
+    <section class="panel" id="panel-achievements">
+      <div class="card">
+        <h2>Logros y progreso</h2>
+        <div class="h-sub">Tu nivel, racha de registro y badges desbloqueados</div>
+        <div id="achievements-content" class="loading">Cargando perfil…</div>
+      </div>
+    </section>
+
+    <!-- ALERTS / NOTIFICATIONS -->
+    <section class="panel" id="panel-alerts">
+      <div class="card">
+        <h2>Notificaciones y alertas</h2>
+        <div class="h-sub">Recordatorios, anomalías de gasto, resúmenes generados por IA</div>
+        <div id="alerts-content" class="loading">Cargando…</div>
+      </div>
+    </section>
+
+    <!-- FAMILY / GROUPS -->
+    <section class="panel" id="panel-family">
+      <div class="card">
+        <h2>Grupos y familia</h2>
+        <div class="h-sub">Comparte gastos con familia, pareja o roommates. Cada grupo tiene sus miembros y roles.</div>
+        <div id="family-content" class="loading">Cargando grupos…</div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(async () => {
+  await window.finanzasAuth.ensureAuth();
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  async function api(path, opts = {}) {
+    const r = await fetch(path, opts);
+    if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+    return r.json();
+  }
+
+  // ----------- TABS -----------
+  const tabs = document.querySelectorAll('.tab');
+  const loaded = new Set();
+  tabs.forEach(t => {
+    t.onclick = () => {
+      tabs.forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      t.classList.add('active');
+      const id = t.dataset.panel;
+      $(`panel-${id}`).classList.add('active');
+      if (!loaded.has(id)) { loaded.add(id); loaders[id](); }
+    };
+  });
+
+  // ----------- WEEKLY -----------
+  async function loadWeekly() {
+    try {
+      const data = await api('/advisor/weekly');
+      const r = data.report;
+      const html = `
+        <div class="summary">${escapeHtml(r.summary)}</div>
+        ${r.highlights?.length ? `<div class="bullets">
+          ${r.highlights.map(h => `<div class="bullet"><div class="ic">✨</div><div class="tx">${escapeHtml(h)}</div></div>`).join('')}
+        </div>` : ''}
+        ${r.badHabits?.length ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Malos hábitos detectados</h2>
+          <div class="bullets">
+            ${r.badHabits.map(b => `<div class="bullet"><div class="ic">⚠️</div><div class="tx"><b>${escapeHtml(b.label)}</b>${b.amount ? ` <span class="pill warn">$${b.amount}</span>` : ''}<br><span style="color:var(--muted);font-size:12px;">${escapeHtml(b.note)}</span></div></div>`).join('')}
+          </div>
+        </div>` : ''}
+        ${r.suggestions?.length ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Sugerencias accionables</h2>
+          <div class="bullets">
+            ${r.suggestions.map(s => `<div class="bullet"><div class="ic">💡</div><div class="tx">${escapeHtml(s)}</div></div>`).join('')}
+          </div>
+        </div>` : ''}
+      `;
+      $('weekly-content').innerHTML = html;
+    } catch (e) { $('weekly-content').innerHTML = `<div class="err">Error: ${escapeHtml(e.message)}</div>`; }
+  }
+
+  // ----------- MONTHLY -----------
+  async function loadMonthly() {
+    try {
+      const data = await api('/advisor/monthly');
+      const r = data.report;
+      const html = `
+        <div class="summary">${escapeHtml(r.summary)}</div>
+        ${r.keyNumbers?.length ? `<div class="bullets" style="margin-top:14px">
+          ${r.keyNumbers.map(k => `<div class="kv"><div class="k">${escapeHtml(k.label)}</div><div class="v">${escapeHtml(k.value)}</div></div>`).join('')}
+        </div>` : ''}
+        ${r.comparisons?.length ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Comparación mes anterior</h2>
+          <div class="bullets">
+            ${r.comparisons.map(c => `<div class="bullet"><div class="ic">📊</div><div class="tx"><b>${escapeHtml(c.category)}</b> <span class="pill ${c.delta.startsWith('-') ? 'pos' : 'warn'}">${escapeHtml(c.delta)}</span><br><span style="color:var(--muted);font-size:12px;">${escapeHtml(c.note)}</span></div></div>`).join('')}
+          </div>
+        </div>` : ''}
+        ${r.savingsOpportunities?.length ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Oportunidades de ahorro</h2>
+          <div class="bullets">
+            ${r.savingsOpportunities.map(s => `<div class="bullet"><div class="ic">💰</div><div class="tx">${escapeHtml(s)}</div></div>`).join('')}
+          </div>
+        </div>` : ''}
+        ${r.forecast ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Proyección</h2>
+          <div class="summary">${escapeHtml(r.forecast)}</div>
+        </div>` : ''}
+      `;
+      $('monthly-content').innerHTML = html;
+    } catch (e) { $('monthly-content').innerHTML = `<div class="err">Error: ${escapeHtml(e.message)}</div>`; }
+  }
+
+  // ----------- PATTERNS -----------
+  async function loadPatterns() {
+    try {
+      const data = await api('/advisor/patterns');
+      const r = data.report;
+      const html = `
+        <div class="summary">${escapeHtml(r.summary)}</div>
+        ${r.patterns?.length ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Patrones detectados</h2>
+          <div class="bullets">
+            ${r.patterns.map(p => `<div class="bullet"><div class="ic">🔎</div><div class="tx"><b>${escapeHtml(p.label)}</b>${p.data ? ` <span class="pill info">${escapeHtml(p.data)}</span>` : ''}<br><span style="color:var(--muted);font-size:12px;">${escapeHtml(p.observation)}</span></div></div>`).join('')}
+          </div>
+        </div>` : ''}
+        ${r.routineCommerces?.length ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Comercios recurrentes</h2>
+          <div class="bullets">
+            ${r.routineCommerces.map(m => `<div class="kv"><div class="k">${escapeHtml(m.merchant)} · ${escapeHtml(m.frequency)}</div><div class="v">${m.totalSpent ? escapeHtml(m.totalSpent) : ''}</div></div>`).join('')}
+          </div>
+        </div>` : ''}
+        ${r.behavioralTips?.length ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Consejos según tus hábitos</h2>
+          <div class="bullets">
+            ${r.behavioralTips.map(t => `<div class="bullet"><div class="ic">💡</div><div class="tx">${escapeHtml(t)}</div></div>`).join('')}
+          </div>
+        </div>` : ''}
+      `;
+      $('patterns-content').innerHTML = html;
+    } catch (e) { $('patterns-content').innerHTML = `<div class="err">Error: ${escapeHtml(e.message)}</div>`; }
+  }
+
+  // ----------- FORECAST -----------
+  async function loadForecast() {
+    try {
+      const data = await api('/advisor/forecast');
+      const r = data.report;
+      const html = `
+        <div class="summary">${escapeHtml(r.summary)}</div>
+        ${r.monthEndProjection?.length ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Cierre de este mes</h2>
+          <div class="bullets">
+            ${r.monthEndProjection.map(k => `
+              <div class="kv">
+                <div class="k">${escapeHtml(k.label)}</div>
+                <div class="v">${escapeHtml(k.value)}</div>
+                ${k.note ? `<div class="note">${escapeHtml(k.note)}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>` : ''}
+        ${r.nextMonthForecast?.length ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Predicción próximo mes</h2>
+          <div class="bullets">
+            ${r.nextMonthForecast.map(k => `
+              <div class="kv">
+                <div class="k">${escapeHtml(k.label)}</div>
+                <div class="v">${escapeHtml(k.value)}</div>
+                ${k.note ? `<div class="note">${escapeHtml(k.note)}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>` : ''}
+        ${r.risks?.length ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Riesgos detectados</h2>
+          <div class="bullets">
+            ${r.risks.map(s => `<div class="bullet"><div class="ic">⚠️</div><div class="tx">${escapeHtml(s)}</div></div>`).join('')}
+          </div>
+        </div>` : ''}
+        ${r.recommendations?.length ? `<div class="card" style="margin-top:14px;background:var(--surface-elev);">
+          <h2>Recomendaciones</h2>
+          <div class="bullets">
+            ${r.recommendations.map(s => `<div class="bullet"><div class="ic">💡</div><div class="tx">${escapeHtml(s)}</div></div>`).join('')}
+          </div>
+        </div>` : ''}
+      `;
+      $('forecast-content').innerHTML = html;
+    } catch (e) { $('forecast-content').innerHTML = `<div class="err">Error: ${escapeHtml(e.message)}</div>`; }
+  }
+
+  // ----------- MEMORY -----------
+  async function loadMemory() {
+    try {
+      const data = await api('/memory');
+      if (!data || data.length === 0) {
+        $('memory-content').innerHTML = `
+          <div class="memory-empty">
+            La IA aún no recuerda nada perdurable de ti.<br>
+            <div class="hint">Manda mensajes como "quiero ahorrar para una moto", "pago la renta el día 5", "le compro café a María cada lunes" — y aquí se irán acumulando.</div>
+          </div>`;
+        return;
+      }
+      $('memory-content').innerHTML = data.map(m => `
+        <div class="memory-row">
+          <div class="memory-key">${escapeHtml(m.key)}</div>
+          <div class="memory-value">${escapeHtml(m.value)}</div>
+          <div class="memory-actions">
+            <button data-key="${escapeHtml(m.key)}">Olvidar</button>
+          </div>
+        </div>
+      `).join('');
+      document.querySelectorAll('.memory-actions button').forEach(btn => {
+        btn.onclick = async () => {
+          await api(`/memory/${encodeURIComponent(btn.dataset.key)}`, { method: 'DELETE' });
+          loaded.delete('memory');
+          loadMemory();
+        };
+      });
+    } catch (e) { $('memory-content').innerHTML = `<div class="err">Error: ${escapeHtml(e.message)}</div>`; }
+  }
+
+  // ----------- TRACKED ITEMS -----------
+  async function loadItems() {
+    try {
+      const items = await api('/tracked-items');
+      if (!items || items.length === 0) {
+        $('items-content').innerHTML = `
+          <div class="memory-empty">
+            No hay compromisos en seguimiento.<br>
+            <div class="hint">Manda mensajes como "compré un computador a 12 cuotas de 100", "saqué un préstamo de 5000", "estoy ahorrando para una moto" — la IA crea el item y va llevando el progreso.</div>
+          </div>`;
+        return;
+      }
+      const kindLabel = {
+        INSTALLMENT_PURCHASE: '🛒 Cuotas',
+        LOAN: '🏦 Préstamo',
+        SAVINGS_GOAL: '🎯 Ahorro',
+        SUBSCRIPTION: '📅 Suscripción',
+      };
+      const statusLabel = {
+        ACTIVE: '<span class="pill info">Activo</span>',
+        COMPLETED: '<span class="pill pos">Completado</span>',
+        CANCELLED: '<span class="pill neg">Cancelado</span>',
+      };
+      $('items-content').innerHTML = items.map(it => {
+        const pct = it.progress != null ? Math.round(it.progress * 100) : null;
+        const bar = pct != null ? `
+          <div style="background:var(--surface-elev);border-radius:6px;height:8px;overflow:hidden;margin-top:8px;">
+            <div style="width:${pct}%;height:100%;background:linear-gradient(90deg, var(--accent), #5ab9ff);"></div>
+          </div>
+        ` : '';
+        const ins = it.totalInstallments ? `Cuota ${it.paidInstallments} de ${it.totalInstallments}` : '';
+        const rem = it.remaining != null ? `, faltan $${it.remaining}` : '';
+        const total = it.totalAmount != null ? `$${it.totalAmount}` : 'sin tope';
+        return `
+          <div class="card" style="background:var(--surface-elev);margin-top:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <div style="font-weight:700;font-size:15px;">${escapeHtml(it.name)}</div>
+                <div style="color:var(--muted);font-size:12px;margin-top:2px;">
+                  ${kindLabel[it.kind] || it.kind} ${statusLabel[it.status] || ''}
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-weight:700;font-size:16px;">$${it.paidAmount}</div>
+                <div style="color:var(--muted);font-size:11px;">de ${total}</div>
+              </div>
+            </div>
+            ${bar}
+            <div style="display:flex;justify-content:space-between;margin-top:8px;color:var(--muted);font-size:12px;">
+              <span>${escapeHtml(ins)}</span>
+              <span>${pct != null ? pct + '%' : ''}${escapeHtml(rem)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch (e) { $('items-content').innerHTML = `<div class="err">Error: ${escapeHtml(e.message)}</div>`; }
+  }
+
+  // ----------- ACHIEVEMENTS -----------
+  async function loadAchievements() {
+    try {
+      const p = await api('/gamification/profile');
+      const prog = p.progress;
+      const regStreak = (p.streaks || []).find(s => s.kind === 'registration') || { current: 0, longest: 0 };
+
+      const badgesUnlocked = p.badges.filter(b => b.unlocked);
+      const badgesLocked = p.badges.filter(b => !b.unlocked);
+
+      const html = `
+        <!-- Profile header -->
+        <div class="card" style="background:var(--surface-elev);display:flex;align-items:center;gap:16px;">
+          <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#5ab9ff);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#06121b;">
+            ${p.level}
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:14px;color:var(--muted);">Nivel actual</div>
+            <div style="font-size:22px;font-weight:700;">Level ${p.level}</div>
+            <div style="margin-top:8px;background:var(--surface);border-radius:6px;height:10px;overflow:hidden;">
+              <div style="width:${prog.pct}%;height:100%;background:linear-gradient(90deg,var(--accent),#5ab9ff);transition:width 0.4s;"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:4px;">
+              <span>${prog.xpInLevel} / ${prog.xpForNextLevel} XP al nivel ${p.level + 1}</span>
+              <span>${p.xp} XP total</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Streak -->
+        <div class="card" style="background:var(--surface-elev);margin-top:12px;">
+          <div style="display:flex;align-items:center;gap:16px;">
+            <div style="font-size:32px;">🔥</div>
+            <div style="flex:1;">
+              <div style="font-size:14px;color:var(--muted);">Racha de registro</div>
+              <div style="font-size:22px;font-weight:700;">${regStreak.current} ${regStreak.current === 1 ? 'día' : 'días'} consecutivos</div>
+              <div style="color:var(--muted);font-size:12px;margin-top:2px;">Récord: ${regStreak.longest} días</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Badges unlocked -->
+        <div class="card" style="margin-top:14px;">
+          <h2>Badges desbloqueados (${p.unlockedCount} / ${p.totalBadgesAvailable})</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;">
+            ${badgesUnlocked.length === 0
+              ? `<div style="color:var(--muted);font-size:13px;padding:10px;">Aún no has desbloqueado ningún badge — manda un mensaje para empezar.</div>`
+              : badgesUnlocked.map(b => `
+                <div style="background:var(--surface-elev);border:1px solid var(--accent);border-radius:10px;padding:12px;text-align:center;">
+                  <div style="font-size:28px;">${b.icon}</div>
+                  <div style="font-weight:600;font-size:13px;margin-top:4px;">${escapeHtml(b.name)}</div>
+                  <div style="color:var(--muted);font-size:11px;margin-top:2px;">${escapeHtml(b.description)}</div>
+                  <div style="color:var(--accent);font-size:10px;margin-top:6px;">+${b.xpReward} XP</div>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+
+        <!-- Badges locked -->
+        ${badgesLocked.length > 0 ? `
+        <div class="card" style="margin-top:14px;">
+          <h2>Por desbloquear</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;">
+            ${badgesLocked.map(b => `
+              <div style="background:var(--surface-elev);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;opacity:0.45;">
+                <div style="font-size:28px;filter:grayscale(1);">${b.icon}</div>
+                <div style="font-weight:600;font-size:13px;margin-top:4px;">${escapeHtml(b.name)}</div>
+                <div style="color:var(--muted);font-size:11px;margin-top:2px;">${escapeHtml(b.description)}</div>
+                <div style="color:var(--muted);font-size:10px;margin-top:6px;">+${b.xpReward} XP</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        ` : ''}
+      `;
+      $('achievements-content').innerHTML = html;
+    } catch (e) { $('achievements-content').innerHTML = `<div class="err">Error: ${escapeHtml(e.message)}</div>`; }
+  }
+
+  // ----------- FAMILY (GROUPS) -----------
+  let familyState = { selectedGroupId: null };
+
+  async function loadFamily() {
+    try {
+      const groups = await api('/groups');
+      if (!familyState.selectedGroupId) {
+        renderGroupsList(groups);
+      } else {
+        await renderGroupDetail(familyState.selectedGroupId);
+      }
+    } catch (e) {
+      $('family-content').innerHTML = `<div class="err">Error: ${escapeHtml(e.message)}</div>`;
+    }
+  }
+
+  function renderGroupsList(groups) {
+    const roleColor = { OWNER: 'pos', ADMIN: 'info', MEMBER: 'info', VIEWER: 'warn' };
+    const list = groups.length === 0
+      ? `<div class="memory-empty">
+          Aún no formas parte de ningún grupo.
+          <div class="hint">Crea uno para empezar a compartir gastos con familia, pareja o roommates.</div>
+         </div>`
+      : groups.map(g => `
+          <div class="card" style="background:var(--surface-elev);margin-top:10px;cursor:pointer;" data-gid="${g.id}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div>
+                <div style="font-weight:700;font-size:15px;">${escapeHtml(g.name)} <span class="pill ${roleColor[g.myRole]||'info'}">${g.myRole}</span></div>
+                <div style="color:var(--muted);font-size:12px;margin-top:2px;">
+                  ${escapeHtml(g.kind)} · ${g.memberCount} ${g.memberCount === 1 ? 'miembro' : 'miembros'} · ${escapeHtml(g.currency)}
+                </div>
+              </div>
+              <div style="color:var(--accent);font-size:18px;">→</div>
+            </div>
+          </div>
+        `).join('');
+
+    $('family-content').innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+        <input id="new-group-name" type="text" placeholder="Nombre del grupo (ej. Familia Jaimes)"
+          style="flex:1;min-width:200px;background:var(--surface-elev);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;font-family:inherit;font-size:13px;">
+        <select id="new-group-kind" style="background:var(--surface-elev);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;font-family:inherit;font-size:13px;">
+          <option value="FAMILY">Familia</option>
+          <option value="COUPLE">Pareja</option>
+          <option value="ROOMMATES">Roommates</option>
+          <option value="FRIENDS">Amigos</option>
+          <option value="OTHER">Otro</option>
+        </select>
+        <button id="btn-new-group" style="background:var(--accent);color:#06121b;border:none;padding:10px 16px;border-radius:8px;font-family:inherit;font-weight:600;cursor:pointer;">Crear grupo</button>
+      </div>
+      ${list}
+    `;
+    document.querySelectorAll('[data-gid]').forEach(c => {
+      c.onclick = () => { familyState.selectedGroupId = c.dataset.gid; loadFamily(); };
+    });
+    $('btn-new-group').onclick = createGroup;
+  }
+
+  async function createGroup() {
+    const name = $('new-group-name').value.trim();
+    if (!name) return;
+    const kind = document.getElementById('new-group-kind').value;
+    try {
+      await api('/groups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, kind }),
+      });
+      $('new-group-name').value = '';
+      loadFamily();
+    } catch (e) {
+      alert('Error: ' + e.message);
+    }
+  }
+
+  async function renderGroupDetail(groupId) {
+    try {
+      const [detail, summary] = await Promise.all([
+        api(`/groups/${groupId}`),
+        api(`/groups/${groupId}/summary`).catch(() => null),
+      ]);
+      const isAdmin = detail.members.find(m => m.userId)?.role; // not used directly; rely on backend errors
+      const myRole = detail.members.find(m => false); // we don't track current user id here; backend enforces
+
+      const totals = summary?.totals ?? { income: 0, expense: 0, balance: 0 };
+      const memberRows = detail.members.map(m => `
+        <div class="memory-row">
+          <div style="background:var(--surface-elev);padding:4px 10px;border-radius:6px;font-size:11px;color:${m.role==='OWNER'?'var(--accent)':'var(--info)'};font-weight:700;">${m.role}</div>
+          <div class="memory-value">${escapeHtml(m.name)}</div>
+          <div class="memory-actions">
+            <select data-uid="${m.userId}" class="role-select" style="background:var(--surface-elev);border:1px solid var(--border);color:var(--text);padding:4px 6px;border-radius:6px;font-size:11px;">
+              <option value="OWNER" ${m.role==='OWNER'?'selected':''}>OWNER</option>
+              <option value="ADMIN" ${m.role==='ADMIN'?'selected':''}>ADMIN</option>
+              <option value="MEMBER" ${m.role==='MEMBER'?'selected':''}>MEMBER</option>
+              <option value="VIEWER" ${m.role==='VIEWER'?'selected':''}>VIEWER</option>
+            </select>
+            ${m.role !== 'OWNER' ? `<button data-uid="${m.userId}" class="btn-remove-member">Quitar</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      const perMember = (summary?.perMember || []).map(p => `
+        <div class="kv">
+          <div class="k">${escapeHtml(p.name)} · ${p.count} movimientos</div>
+          <div class="v">$${p.total}</div>
+        </div>
+      `).join('');
+
+      $('family-content').innerHTML = `
+        <button id="btn-back" style="background:transparent;border:1px solid var(--border);color:var(--muted);padding:6px 12px;border-radius:6px;font-family:inherit;cursor:pointer;margin-bottom:14px;">← Volver</button>
+
+        <div class="card" style="background:var(--surface-elev);">
+          <h2>${escapeHtml(detail.name)} <span class="pill info">${detail.kind}</span></h2>
+          <div class="h-sub">Moneda: ${escapeHtml(detail.currency)} · creado el ${new Date(detail.createdAt).toLocaleDateString('es')}</div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <h2>Totales del grupo</h2>
+          <div class="bullets">
+            <div class="kv"><div class="k">Ingresos</div><div class="v" style="color:var(--positive);">$${totals.income}</div></div>
+            <div class="kv"><div class="k">Gastos</div><div class="v" style="color:var(--negative);">$${totals.expense}</div></div>
+            <div class="kv"><div class="k">Balance acumulado</div><div class="v">$${totals.balance}</div></div>
+          </div>
+          ${perMember ? `<div style="margin-top:12px;color:var(--muted);font-size:12px;">Aportes por miembro:</div>${perMember}` : ''}
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <h2>Miembros (${detail.members.length})</h2>
+          <div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap;">
+            <input id="new-member-name" type="text" placeholder="Nombre del nuevo miembro"
+              style="flex:1;min-width:180px;background:var(--surface-elev);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;font-family:inherit;font-size:13px;">
+            <select id="new-member-role" style="background:var(--surface-elev);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;font-family:inherit;font-size:13px;">
+              <option value="MEMBER">Member</option>
+              <option value="ADMIN">Admin</option>
+              <option value="VIEWER">Viewer</option>
+            </select>
+            <button id="btn-add-member" style="background:var(--accent);color:#06121b;border:none;padding:10px 16px;border-radius:8px;font-family:inherit;font-weight:600;cursor:pointer;">Agregar</button>
+          </div>
+          ${memberRows}
+        </div>
+      `;
+
+      $('btn-back').onclick = () => { familyState.selectedGroupId = null; loadFamily(); };
+      $('btn-add-member').onclick = async () => {
+        const name = $('new-member-name').value.trim();
+        if (!name) return;
+        const role = $('new-member-role').value;
+        try {
+          await api(`/groups/${groupId}/members`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, role }),
+          });
+          loadFamily();
+        } catch (e) { alert('Error: ' + e.message); }
+      };
+      document.querySelectorAll('.btn-remove-member').forEach(b => {
+        b.onclick = async () => {
+          if (!confirm('¿Quitar este miembro?')) return;
+          try {
+            await api(`/groups/${groupId}/members/${b.dataset.uid}`, { method: 'DELETE' });
+            loadFamily();
+          } catch (e) { alert('Error: ' + e.message); }
+        };
+      });
+      document.querySelectorAll('.role-select').forEach(s => {
+        s.onchange = async () => {
+          try {
+            await api(`/groups/${groupId}/members/${s.dataset.uid}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ role: s.value }),
+            });
+            loadFamily();
+          } catch (e) { alert('Error: ' + e.message); loadFamily(); }
+        };
+      });
+    } catch (e) {
+      $('family-content').innerHTML = `<div class="err">Error: ${escapeHtml(e.message)}</div>`;
+    }
+  }
+
+  // ----------- ALERTS / NOTIFICATIONS -----------
+  async function loadAlerts() {
+    try {
+      const list = await api('/notifications?limit=30');
+      const iconByType = { REMINDER: '⏰', ALERT: '⚠️', SUMMARY: '📅', INSIGHT: '💡', ACHIEVEMENT: '🏆' };
+      const toneByType = { REMINDER: 'info', ALERT: 'warn', SUMMARY: 'info', INSIGHT: 'pos', ACHIEVEMENT: 'pos' };
+      if (list.length === 0) {
+        $('alerts-content').innerHTML = `
+          <div class="memory-empty">
+            Sin notificaciones aún.
+            <div class="hint">Crea un recordatorio (tab 🎯 — pero ya no llega hasta el cron, ~1 min), o haz una transacción inusual y se gatilla la anomalía.</div>
+            <div style="margin-top:14px;"><button id="btn-test-notif" style="background:var(--accent);color:#06121b;border:none;padding:10px 14px;border-radius:8px;font-family:inherit;cursor:pointer;font-weight:600;">Crear notificación de prueba</button></div>
+          </div>`;
+        const t = document.getElementById('btn-test-notif');
+        if (t) t.onclick = async () => { await api('/notifications/test', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' }); loadAlerts(); refreshBadge(); };
+        return;
+      }
+      $('alerts-content').innerHTML = `
+        <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+          <button id="btn-test-notif" style="background:var(--surface-elev);color:var(--text);border:1px solid var(--border);padding:8px 14px;border-radius:8px;font-family:inherit;cursor:pointer;">+ Prueba</button>
+          <button id="btn-mark-all" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:8px 14px;border-radius:8px;font-family:inherit;cursor:pointer;">Marcar todo leído</button>
+        </div>
+        ${list.map(n => {
+          const unread = !n.readAt && n.status !== 'READ' && n.status !== 'DISMISSED';
+          const tone = toneByType[n.type] || 'info';
+          const borderColor = tone === 'warn' ? 'var(--warning)' : (tone === 'pos' ? 'var(--positive)' : 'var(--info)');
+          const icon = iconByType[n.type] || '🔔';
+          return `
+            <div class="card" style="background:${unread ? 'var(--surface-elev)' : 'var(--surface)'};margin-top:8px;border-left:3px solid ${borderColor};">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+                <div style="flex:1;">
+                  <div style="font-weight:${unread ? 700 : 500};font-size:14px;">${icon} ${escapeHtml(n.title)}</div>
+                  <div style="color:var(--muted);font-size:12px;margin-top:4px;">${escapeHtml(n.body)}</div>
+                  <div style="color:var(--muted);font-size:11px;margin-top:8px;">
+                    ${n.channel} · ${n.type} · ${new Date(n.createdAt).toLocaleString('es')}
+                    ${unread ? ' · <b style="color:var(--accent);">NO LEÍDO</b>' : ''}
+                  </div>
+                </div>
+                ${unread ? `<button data-id="${n.id}" class="btn-read" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">Marcar leído</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+      $('btn-test-notif').onclick = async () => {
+        await api('/notifications/test', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+        loadAlerts(); refreshBadge();
+      };
+      $('btn-mark-all').onclick = async () => {
+        await api('/notifications/mark-all-read', { method: 'POST' });
+        loadAlerts(); refreshBadge();
+      };
+      document.querySelectorAll('.btn-read').forEach(b => {
+        b.onclick = async () => {
+          await api(`/notifications/${b.dataset.id}/read`, { method: 'POST' });
+          loadAlerts(); refreshBadge();
+        };
+      });
+    } catch (e) { $('alerts-content').innerHTML = `<div class="err">Error: ${escapeHtml(e.message)}</div>`; }
+  }
+
+  async function refreshBadge() {
+    try {
+      const r = await api('/notifications/unread-count');
+      const badge = $('alerts-badge');
+      if (badge) {
+        if (r.count > 0) { badge.textContent = r.count; badge.style.display = ''; }
+        else { badge.style.display = 'none'; }
+      }
+    } catch {}
+  }
+  setTimeout(refreshBadge, 500);
+  setInterval(refreshBadge, 30_000);
+
+  const loaders = { weekly: loadWeekly, monthly: loadMonthly, patterns: loadPatterns, forecast: loadForecast, memory: loadMemory, items: loadItems, achievements: loadAchievements, family: loadFamily, alerts: loadAlerts };
+  // Cargar primer tab automático
+  loaded.add('weekly');
+  loadWeekly();
+})();
+</script>
+<script src="/theme.js" defer></script>
+</body>
+</html>
